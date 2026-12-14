@@ -11,6 +11,7 @@
 <meta property="og:type" content="website">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23f2622e'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle'%3E%F0%9F%8D%9A%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="../assets/mn-cta.css">
 </head>
 <body>
 
@@ -116,6 +117,37 @@
       </div>
     </div>
   </section>
+
+  <!-- 공통 CTA (③ 한끼값 → 월급·고정비 다음 단계) -->
+  <aside class="mn-cta-box" aria-label="월급·고정비 관리 안내">
+    <span class="mn-cta-badge">식비 다음은 주거비</span>
+    <h3 class="mn-cta-title">한 달 식비만 잡아도 1년 저축액이 달라집니다</h3>
+    <p class="mn-cta-desc">
+      배달·외식 줄여 남긴 돈은 월세·보증금 쪽에서 한 번 더 아낄 수 있습니다. 청년 전세자금대출과 월세 세액공제를 3년 총비용으로 비교한 무료 글을 먼저 읽어보세요.
+    </p>
+    <div class="mn-cta-actions">
+      <!-- 크몽 6호(월급관리 엑셀) 승인 전: 무료 비교 글로 선연결. 승인 후 href·data-dest-type만 교체 -->
+      <a class="mn-cta-btn"
+         href="https://jachwimoneynote.blogspot.com/2026/12/2026-vs-3.html"
+         target="_blank" rel="noopener noreferrer"
+         data-mn-cta="true"
+         data-tool="meal_cost"
+         data-dest-type="blog"
+         data-item-id="pack_06_salary_excel"
+         data-cta-tier="primary">
+        청년 전세대출 vs 월세 세액공제, 3년 총비용 비교글 보기 →
+      </a>
+      <a class="mn-cta-sublink"
+         href="https://choibogyu-afk.github.io/jachwi-calc-hub/?from=meal_cost"
+         data-mn-cta="true"
+         data-tool="meal_cost"
+         data-dest-type="internal_tool"
+         data-item-id="tool_jachwi_hub"
+         data-cta-tier="crosslink">
+        자취생 계산기 허브에서 주거비까지 한 번에 계산하기
+      </a>
+    </div>
+  </aside>
 
   <!-- 02 주간 식단 -->
   <section id="plan" class="wrap">
@@ -306,5 +338,6 @@
 
 <script src="data.js"></script>
 <script src="app.js"></script>
+<script src="../assets/mn-tracker.js" defer></script>
 </body>
 </html>

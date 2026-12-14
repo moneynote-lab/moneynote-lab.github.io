@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@600;900&family=IBM+Plex+Mono:wght@400;600&display=swap">
 <link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="../assets/mn-cta.css">
 </head>
 <body>
 <a class="skip" href="#catalog">본문으로 건너뛰기</a>
@@ -187,6 +188,39 @@
       </div>
     </div>
   </section>
+
+  <!-- 공통 CTA (⑤ 내부 순환 · 결제 버튼 없음) -->
+  <div class="wrap">
+    <aside class="mn-cta-box" aria-label="다른 무료 진단 툴">
+      <span class="mn-cta-badge">머니노트 랩 무료 도구</span>
+      <h3 class="mn-cta-title">지금 많이 쓰는 실전 계산기 2가지</h3>
+      <p class="mn-cta-desc">로그인 없이 30초 만에 내 생활비와 주거 리스크를 바로 점검해 보세요.</p>
+      <div class="mn-cta-grid">
+        <a class="mn-cta-card"
+           href="https://moneynote-lab.github.io/solo-meal-plan/?from=truth_rec"
+           data-mn-cta="true"
+           data-tool="truth_rec"
+           data-dest-type="internal_tool"
+           data-item-id="tool_meal_cost"
+           data-cta-tier="crosslink">
+          <span class="mn-cta-card-tag">식비 진단</span>
+          <span class="mn-cta-card-title">내 한끼값 현실 계산기 →</span>
+          <span class="mn-cta-card-sub">배달·외식 습관이면 1년에 얼마 빠질까?</span>
+        </a>
+        <a class="mn-cta-card"
+           href="https://choibogyu-afk.github.io/jachwi-calc-hub/?from=truth_rec"
+           data-mn-cta="true"
+           data-tool="truth_rec"
+           data-dest-type="internal_tool"
+           data-item-id="tool_jachwi_hub"
+           data-cta-tier="crosslink">
+          <span class="mn-cta-card-tag">주거·월세</span>
+          <span class="mn-cta-card-title">자취생 계산기 허브 →</span>
+          <span class="mn-cta-card-sub">전월세 전환·주거급여·월세 지원 한 번에</span>
+        </a>
+      </div>
+    </aside>
+  </div>
 </main>
 
 <footer>
@@ -195,8 +229,7 @@
       <p class="fbrand">광고뺀 픽</p>
       <p>
         스펙은 제조사 공시와 판매처 표기, 시험값은 한국소비자원 공개 자료를 옮겼습니다. 가격은 확인일 기준이며 판매처·시즌에 따라 달라집니다.
-        이 사이트는 로그인도, 쿠키도, 방문자 분석 도구도 쓰지 않습니다. 입력한 리뷰 글은 서버로 보내지 않고 브라우저에서만 계산합니다.
-        외부로 나가는 요청은 글꼴 파일(Google Fonts) 하나뿐입니다.
+        이 사이트는 로그인도, 회원가입도, 맞춤 광고도 쓰지 않습니다. 페이지 안에서 어떤 무료 툴 링크를 눌렀는지만 익명 통계로 세며, 입력한 리뷰 글은 서버로 보내지 않고 브라우저에서만 계산합니다. 외부로 나가는 요청은 글꼴 파일과 이 통계뿐입니다.
       </p>
     </div>
     <div class="flinks">
@@ -224,5 +257,6 @@
 
 <script src="assets/data.js"></script>
 <script src="assets/app.js"></script>
+<script src="../assets/mn-tracker.js" defer></script>
 </body>
 </html>

@@ -194,6 +194,7 @@
     if (document.querySelector('.tpl[aria-pressed="true"]') && document.querySelector('.tpl[aria-pressed="true"]').dataset.tpl === "dep") {
       renderLetter();
     }
+    refreshCta();
   }
 
   itemsEl.addEventListener("input", function (e) {
@@ -425,6 +426,7 @@
     if (document.querySelector('.tpl[aria-pressed="true"]') && document.querySelector('.tpl[aria-pressed="true"]').dataset.tpl !== "dep") {
       renderLetter();
     }
+    refreshCta();
   }
 
   Object.keys(D).forEach(function (k) {
@@ -570,6 +572,107 @@
     }
   });
 
+
+  /* ---------- 공통 CTA (진단 결과 5분기) ----------
+     · 청소비 청구              → cleaning
+     · 도배·장판·마루 원상복구   → wear
+     · 과다 청구 의심(다툴 금액 50%↑) → deposit_delay
+     · 시설·옵션(보일러·에어컨 등) 수선 → defect
+     · 그 밖(장기수선충당금·관리비·미납 정산) → settlement (기본값)
+     출시 전이라 링크는 모두 포스타입 1호입니다. data-item-id만 크몽 5호 항목으로
+     유지해 두었으니, 승인 뒤 href·data-dest-type만 크몽 URL로 바꾸면 됩니다. */
+  var CTA_MAP = {
+    cleaning: {
+      badge: "청소비 부당 청구 대응",
+      title: "청소비·원상복구비 부당 청구, 말로만 거절하면 밀립니다",
+      desc: "계약서에 근거가 없는데 공제된 청소비는 부당이득 반환을 청구할 수 있습니다. 위 판정 금액을 근거로 쓰고, 계약서 특약 문구와 퇴실 정산 순서는 12쪽 체크리스트로 챙기세요.",
+      btn: "청소비 부당 청구 거절 문자 3종 + 특약 대응표 받기 →",
+      item: "pack_05_cleaning"
+    },
+    wear: {
+      badge: "원상복구 감가 협상",
+      title: "벽지·장판은 내용연수 10년, 새로 깔라는 청구는 감가부터 따져야 합니다",
+      desc: "도배·장판은 내용연수 10년을 기준으로 감가합니다(창원지법 2018가단106923). 위 표의 적정 상한을 근거로 감액을 요구하고, 원상복구 범위 특약 문구는 체크리스트에서 확인하세요.",
+      btn: "자연 마모 입증 기준표 + 감가상각 협상 문구 보기 →",
+      item: "pack_05_wear"
+    },
+    deposit_delay: {
+      badge: "보증금 반환 지연 대응",
+      title: "다툴 돈이 정해졌다면, 독촉은 말이 아니라 기록으로 남겨야 합니다",
+      desc: "청구액의 절반 이상이 근거 없는 금액일 수 있는 상황입니다. 청구 → 회신 기한 → 내용증명 순서로 날짜를 남기면 지연될수록 근거가 쌓입니다. 회신 기한이 들어간 문자는 3번 탭에서 바로 복사할 수 있습니다.",
+      btn: "보증금 지연 대응 타임라인 + 내용증명 작성 양식 받기 →",
+      item: "pack_05_deposit_delay"
+    },
+    defect: {
+      badge: "노후·옵션 수선 분담",
+      title: "결로·곰팡이·보일러 고장은 노후인지 사용 부주의인지로 부담이 갈립니다",
+      desc: "노후로 생긴 하자와 옵션 고장은 임대인 수선 의무 범위인 경우가 많습니다. 입주 당시 사진과 고장 시점을 남기고, 수선비 분담 기준과 거절 문구를 확인하세요.",
+      btn: "시설·옵션 수선비 분담 기준표 + 거절 스크립트 보기 →",
+      item: "pack_05_defect"
+    },
+    settlement: {
+      badge: "퇴실 정산 자료",
+      title: "장기수선충당금·관리비 정산, 순서만 맞추면 새는 돈이 줄어듭니다",
+      desc: "장기수선충당금은 소유자 부담입니다(공동주택관리법 제30조). 반환 청구 문구와 관리비·공과금 정산, 보증금 반환 체크포인트를 A4 12쪽으로 정리했습니다.",
+      btn: "퇴실 정산 자동 계산 시트 + 장기수선충당금 청구 문구 →",
+      item: "pack_05_settlement"
+    }
+  };
+  var FACILITY_TYPES = { tile: 1, window: 1, door: 1, boiler: 1, aircon: 1, fridge: 1, washer: 1, lock: 1, induction: 1, sink: 1, closet: 1, desk: 1, custom: 1 };
+
+  function ctaKind() {
+    if (num(D.cleanFee) > 0) return "cleaning";
+
+    var totalAmount = 0, totalCap = 0, wearAmount = 0, facilityAmount = 0;
+    items.forEach(function (it) {
+      var r = computeItem(it);
+      totalAmount += r.amount;
+      totalCap += r.cap;
+      if (r.amount <= 0) return;
+      if (it.type === "wallpaper" || it.type === "floor" || it.type === "maru") wearAmount += r.amount;
+      else if (FACILITY_TYPES[it.type]) facilityAmount += r.amount;
+    });
+
+    if (wearAmount > 0) return "wear";
+    if (totalAmount > 0 && (totalAmount - totalCap) >= totalAmount * 0.5) return "deposit_delay";
+    if (facilityAmount > 0) return "defect";
+    return "settlement";
+  }
+
+  function applyCta(kind) {
+    var conf = CTA_MAP[kind] || CTA_MAP.settlement;
+    var boxes = document.querySelectorAll('[data-mn-cta-box="toesil"]');
+    for (var i = 0; i < boxes.length; i++) {
+      var box = boxes[i];
+      var badge = box.querySelector('[data-mn-cta-part="badge"]');
+      var title = box.querySelector('[data-mn-cta-part="title"]');
+      var desc = box.querySelector('[data-mn-cta-part="desc"]');
+      var btn = box.querySelector('[data-mn-cta-part="btn"]');
+      if (badge) badge.textContent = conf.badge;
+      if (title) title.textContent = conf.title;
+      if (desc) desc.textContent = conf.desc;
+      if (btn) {
+        btn.textContent = conf.btn;
+        btn.setAttribute("data-item-id", conf.item);
+        btn.setAttribute("data-cta-kind", kind);
+      }
+    }
+  }
+
+  /* 수동 확인용: 화면에서 mnSetDepositCta('wear') 처럼 호출하면 그 문구로 고정됩니다. */
+  var ctaLocked = false;
+  window.mnSetDepositCta = function (kind) {
+    if (!CTA_MAP[kind]) return false;
+    ctaLocked = true;
+    applyCta(kind);
+    return true;
+  };
+
+  function refreshCta() {
+    if (ctaLocked) return;
+    applyCta(ctaKind());
+  }
+
   /* ---------- tabs ---------- */
   var tabs = [].slice.call(document.querySelectorAll('[role="tab"]'));
   function selectTab(tab) {
@@ -596,4 +699,5 @@
   renderItems();
   diagnose();
   renderLetter();
+  refreshCta();
 })();
