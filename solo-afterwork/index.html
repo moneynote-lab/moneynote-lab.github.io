@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>혼놀 보드 — 퇴근 후 혼자 노는 취향 보드</title>
+<meta name="description" content="퇴근 후 혼자 시간을 보내는 2030을 위한 취향별 혼놀 루트·스팟 보드. 남은 시간과 오늘 예산만 고르면 오늘 밤 코스를 골라드립니다.">
+<meta name="theme-color" content="#0b0a10">
+<meta property="og:title" content="혼놀 보드 — 퇴근 후 혼자 노는 취향 보드">
+<meta property="og:description" content="조용한 몰입, 밤산책, 눈치 안 보는 혼밥, 음악·전시, 퇴근 후 루틴. 33개 혼놀 루트 중 오늘 밤 하나.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b0a10'/%3E%3Cpath d='M20.5 8.4a8.2 8.2 0 1 0 3 11.7 6.6 6.6 0 0 1-3-11.7z' fill='%23ffb26b'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#board">본문으로 건너뛰기</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top" aria-label="혼놀 보드 홈">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="18" height="18"><path d="M15.6 3.2a8.6 8.6 0 1 0 5.2 12.2 7 7 0 0 1-5.2-12.2z" fill="currentColor"/></svg>
+      </span>
+      <span class="brand-text">혼놀<em>보드</em></span>
+    </a>
+    <nav class="topnav" aria-label="주요 메뉴">
+      <a href="#pick">오늘 뽑기</a>
+      <a href="#board">루트 보기</a>
+      <a href="#mine">내 기록</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <!-- ── HERO ───────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-glow" aria-hidden="true"></div>
+    <div class="wrap">
+      <p class="eyebrow"><span class="dot"></span>SOLO AFTERWORK · <span id="heroCount">33</span> ROUTES</p>
+      <h1>퇴근 후,<br><em>혼자가 제일 편한</em> 저녁을 위해</h1>
+      <p class="lede">
+        약속을 안 잡아도 알찬 저녁이 있고, 안 잡은 게 오히려 좋은 날이 있습니다.
+        남은 시간과 오늘 쓸 돈만 고르면 취향에 맞는 혼놀 코스를 골라드려요.
+      </p>
+      <div class="hero-actions">
+        <a class="btn primary" href="#pick">오늘 밤 코스 뽑기</a>
+        <a class="btn ghost" href="#board"><span id="heroBtnCount">33</span>개 루트 둘러보기</a>
+      </div>
+      <dl class="hero-stats">
+        <div><dt>혼놀 취향</dt><dd>5가지</dd></div>
+        <div><dt>루트·스팟</dt><dd id="statSpots">33</dd></div>
+        <div><dt>0원 코스</dt><dd id="statFree">11</dd></div>
+        <div><dt>최단 코스</dt><dd>30분</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <!-- ── PICKER ─────────────────────────────────────── -->
+  <section id="pick" class="section pick-section">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">오늘 밤 뽑기</p>
+        <h2>지금 남은 시간, 오늘 쓸 돈</h2>
+        <p class="section-sub">두 가지만 고르면 조건에 맞는 코스 중 하나를 골라 드립니다. 마음에 안 들면 다시 뽑으세요.</p>
+      </div>
+
+      <div class="pick-panel">
+        <div class="pick-row">
+          <span class="pick-label" id="timeLabel">남은 시간</span>
+          <div class="chips" role="group" aria-labelledby="timeLabel" data-group="time">
+            <button type="button" class="chip" data-value="30" aria-pressed="false">30분</button>
+            <button type="button" class="chip" data-value="60" aria-pressed="true">1시간</button>
+            <button type="button" class="chip" data-value="120" aria-pressed="false">2시간</button>
+          </div>
+        </div>
+        <div class="pick-row">
+          <span class="pick-label" id="budgetLabel">오늘 예산</span>
+          <div class="chips" role="group" aria-labelledby="budgetLabel" data-group="budget">
+            <button type="button" class="chip" data-value="0" aria-pressed="false">0원</button>
+            <button type="button" class="chip" data-value="10000" aria-pressed="true">1만원 이하</button>
+            <button type="button" class="chip" data-value="20000" aria-pressed="false">2만원 이하</button>
+          </div>
+        </div>
+
+        <div class="pick-cta">
+          <button type="button" class="btn primary big" id="rollBtn">오늘 밤 코스 뽑기</button>
+          <p class="pick-hint" id="pickHint">조건에 맞는 코스 14개 중에서 골라요</p>
+        </div>
+
+        <div class="pick-result" id="pickResult" hidden></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── BOARD ──────────────────────────────────────── -->
+  <section id="board" class="section board-section">
+    <div class="wrap">
+      <div class="board-head">
+        <div>
+          <p class="kicker">취향별 루트</p>
+          <h2>오늘 기분에 맞는 쪽으로</h2>
+        </div>
+        <div class="views" role="tablist" aria-label="보기 전환">
+          <button type="button" class="view is-active" role="tab" data-view="all" aria-selected="true">전체</button>
+          <button type="button" class="view" role="tab" data-view="liked" aria-selected="false">찜 <span class="badge" id="badgeLiked">0</span></button>
+          <button type="button" class="view" role="tab" data-view="done" aria-selected="false">완료 <span class="badge" id="badgeDone">0</span></button>
+          <button type="button" class="view" role="tab" data-view="mine" aria-selected="false">내 스팟 <span class="badge" id="badgeMine">0</span></button>
+        </div>
+      </div>
+
+      <div class="filters">
+        <div class="chips cat-chips" role="group" aria-label="취향 카테고리">
+          <button type="button" class="chip cat is-active" data-cat="all" aria-pressed="true">전체</button>
+        </div>
+        <div class="search">
+          <span class="search-icon" aria-hidden="true">
+            <svg viewBox="0 0 20 20" width="16" height="16"><circle cx="9" cy="9" r="5.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M13.2 13.2 17 17" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          </span>
+          <input type="search" id="q" placeholder="스팟·지역·태그 검색" aria-label="스팟 검색">
+        </div>
+      </div>
+
+      <div class="board-meta">
+        <p class="count" id="count">33개 루트</p>
+        <p class="board-note">가격·영업시간은 방문 전에 한 번 더 확인하세요</p>
+      </div>
+
+      <div class="grid" id="grid"></div>
+
+      <div class="empty" id="empty" hidden>
+        <p class="empty-emoji">🌙</p>
+        <p class="empty-title">여기엔 아직 아무것도 없어요</p>
+        <p class="empty-sub" id="emptySub">다른 취향을 골라보거나, 내 스팟을 직접 추가해 보세요.</p>
+        <button type="button" class="btn ghost" id="emptyReset">필터 초기화</button>
+      </div>
+
+      <div class="add-wrap">
+        <button type="button" class="add-toggle" id="addToggle" aria-expanded="false" aria-controls="addForm">
+          <span aria-hidden="true">＋</span> 내 혼놀 스팟 추가하기
+        </button>
+
+        <form class="add-form" id="addForm" hidden novalidate>
+          <p class="add-title">내가 아는 스팟 넣기</p>
+          <p class="add-sub">이 브라우저에만 저장돼요. 로그인도, 서버도 없습니다.</p>
+          <div class="add-grid">
+            <label class="field">
+              <span>스팟 이름 <b>*</b></span>
+              <input type="text" name="title" maxlength="40" placeholder="예: 동네 24시 국숫집" required>
+            </label>
+            <label class="field">
+              <span>취향</span>
+              <select name="cat" id="addCat"></select>
+            </label>
+            <label class="field">
+              <span>지역</span>
+              <input type="text" name="area" maxlength="30" placeholder="예: 집 근처, 2호선">
+            </label>
+            <label class="field">
+              <span>소요 시간</span>
+              <select name="minutes">
+                <option value="30">30분</option>
+                <option value="60" selected>1시간</option>
+                <option value="90">1시간 30분</option>
+                <option value="120">2시간</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>예상 비용</span>
+              <select name="cost">
+                <option value="0">0원</option>
+                <option value="5000">5,000원</option>
+                <option value="10000" selected>10,000원</option>
+                <option value="15000">15,000원</option>
+                <option value="20000">20,000원</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>혼놀 난이도</span>
+              <select name="level">
+                <option value="1">Lv.1 혼자 익숙함</option>
+                <option value="2">Lv.2 조금 눈치</option>
+                <option value="3" selected>Lv.3 용기 한 번</option>
+                <option value="4">Lv.4 처음이면 긴장</option>
+                <option value="5">Lv.5 혼자선 결심 필요</option>
+              </select>
+            </label>
+            <label class="field wide">
+              <span>한 줄 소개</span>
+              <input type="text" name="line" maxlength="70" placeholder="예: 조용하고 국물이 좋아서 혼자 가기 편해요">
+            </label>
+            <label class="field wide">
+              <span>혼자 가기 좋은 이유 <i>(선택)</i></span>
+              <textarea name="why" rows="2" maxlength="200" placeholder="왜 혼자 가기 좋은지 적어두면 나중에 도움이 돼요"></textarea>
+            </label>
+          </div>
+          <div class="add-actions">
+            <button type="submit" class="btn primary">내 보드에 추가</button>
+            <button type="button" class="btn ghost" id="addCancel">취소</button>
+            <p class="add-error" id="addError" role="alert" hidden>이름을 입력해 주세요.</p>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── MY RECORD ──────────────────────────────────── -->
+  <section id="mine" class="section mine-section">
+    <div class="wrap">
+      <div class="section-head">
+        <p class="kicker">내 기록</p>
+        <h2>이번 주 혼놀 전적</h2>
+        <p class="section-sub">찜한 코스와 완료한 코스는 이 브라우저에 저장됩니다. 다른 기기와는 동기화되지 않아요.</p>
+      </div>
+      <div class="mine-grid">
+        <div class="mine-card">
+          <p class="mine-num" id="mineLiked">0</p>
+          <p class="mine-label">찜한 코스</p>
+          <button type="button" class="mine-link" data-view="liked">찜 목록 보기 →</button>
+        </div>
+        <div class="mine-card">
+          <p class="mine-num" id="mineDone">0</p>
+          <p class="mine-label">완료한 코스</p>
+          <button type="button" class="mine-link" data-view="done">완료 목록 보기 →</button>
+        </div>
+        <div class="mine-card">
+          <p class="mine-num" id="mineMine">0</p>
+          <p class="mine-label">내가 추가한 스팟</p>
+          <button type="button" class="mine-link" data-view="mine">내 스팟 보기 →</button>
+        </div>
+        <div class="mine-card quiet">
+          <p class="mine-num small" id="mineMinutes">0분</p>
+          <p class="mine-label">완료한 코스 총 시간</p>
+          <button type="button" class="mine-link" id="resetBtn">기록 초기화</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap footer-inner">
+    <div>
+      <p class="footer-brand">혼놀<span>보드</span></p>
+      <p class="footer-text">퇴근 후 혼자 노는 사람들을 위한 취향 보드.<br>스팟은 유형과 대표 사례로 정리한 큐레이션이며, 특정 매장의 영업 여부를 보장하지 않습니다.</p>
+    </div>
+    <p class="footer-meta">개인정보를 받지 않습니다 · 기록은 내 브라우저에만 · 2026</p>
+  </div>
+</footer>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-backdrop" data-close></div>
+  <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <button type="button" class="modal-close" id="modalClose" aria-label="닫기">
+      <svg viewBox="0 0 20 20" width="16" height="16"><path d="M5 5l10 10M15 5 5 15" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+    </button>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

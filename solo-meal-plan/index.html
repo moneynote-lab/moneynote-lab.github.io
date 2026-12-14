@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>한끼값 — 1인 가구 가성비 한끼 플래너</title>
+<meta name="description" content="배달 대신 집밥으로 바꾸면 한 달에 얼마가 남을까? 배달비 절감 계산기, 10분 이내 초간단 메뉴 19종, 주간 식단표와 장보기 금액 자동 합산까지 한 화면에서.">
+<meta name="theme-color" content="#fff8f0">
+<meta property="og:title" content="한끼값 — 1인 가구 가성비 한끼 플래너">
+<meta property="og:description" content="주 몇 번 배달을 집밥으로 바꾸면 얼마가 남는지 바로 계산. 메뉴를 담으면 장보기 금액까지 자동으로.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23f2622e'/%3E%3Ctext x='50' y='72' font-size='58' text-anchor='middle'%3E%F0%9F%8D%9A%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="19" height="19">
+          <path d="M3 11.6h18c0 4.6-4 8.4-9 8.4s-9-3.8-9-8.4Z" fill="#fff"/>
+          <path d="M6.9 11.2a5.1 5.1 0 0 1 10.2 0" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M12 3v2.1M17 4.4l-.9 1.7M7 4.4l.9 1.7" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand-name">한끼<span>값</span></span>
+      <span class="brand-sub">1인 가구 한끼 플래너</span>
+    </a>
+    <nav class="nav" aria-label="바로가기">
+      <a href="#calc"><span class="n-long">배달vs집밥</span><span class="n-short">계산</span></a>
+      <a href="#plan"><span class="n-long">주간 식단</span><span class="n-short">식단</span></a>
+      <a href="#shop"><span class="n-long">장보기</span><span class="n-short">장보기</span></a>
+      <a href="#compare"><span class="n-long">비교표</span><span class="n-short">비교</span></a>
+      <a href="#tips"><span class="n-long">냉장고 팁</span><span class="n-short">팁</span></a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+  <div class="wrap hero">
+    <span class="eyebrow">1인 가구 · 자취생 식비 계산기</span>
+    <h1>배달 한 번 값이면,<br><em>다섯 끼</em>.</h1>
+    <p class="lead">주 몇 번 배달을 시키는지 넣어보면, 그걸 집밥으로 바꿨을 때 한 달에 얼마가 남는지 바로 나옵니다. 메뉴를 담으면 장보기 목록과 금액까지 알아서 쌓여요.</p>
+
+    <dl class="kpis" aria-label="내 식단 요약">
+      <div class="kpi"><dt>이번 주 재료 원가</dt><dd id="kpiWeek">0<small>원</small></dd></div>
+      <div class="kpi"><dt>1끼 평균 단가</dt><dd id="kpiMeal">0<small>원</small></dd></div>
+      <div class="kpi is-save"><dt>배달 대신 한 달</dt><dd id="kpiSave">0<small>원</small></dd></div>
+    </dl>
+  </div>
+
+  <!-- 01 배달 vs 집밥 -->
+  <section id="calc" class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2><span class="num">01</span>배달 vs 집밥, 한 달에 얼마가 남을까</h2>
+        <p>슬라이더 세 개만 움직여 보세요. 숫자를 넣는 순간 계산됩니다.</p>
+      </div>
+    </div>
+
+    <div class="card sim">
+      <div class="sim-inputs">
+        <div class="field">
+          <div class="field-top">
+            <label for="simDeliveries">일주일에 배달·외식 몇 번?</label>
+            <span class="val" id="outDeliveries" aria-hidden="true">5<small>회/주</small></span>
+          </div>
+          <input type="range" id="simDeliveries" min="0" max="14" step="1" value="5" aria-describedby="simDeliveriesHint">
+          <span class="hint" id="simDeliveriesHint">배달앱 주문 + 포장 + 외식까지 합쳐서</span>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="simCost">배달 한 번에 평균 얼마?</label>
+            <span class="val" id="outCost" aria-hidden="true">16,500<small>원</small></span>
+          </div>
+          <input type="range" id="simCost" min="8000" max="30000" step="500" value="16500">
+          <span class="hint">배달팁·최소주문 금액까지 포함한 결제 금액</span>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label for="simHome">집밥 한 끼 단가</label>
+            <span class="val" id="outHome" aria-hidden="true">3,400<small>원</small></span>
+          </div>
+          <input type="range" id="simHome" min="2000" max="6000" step="100" value="3400">
+          <span class="hint">아래 식단표에서 계산한 1끼 평균을 기본값으로 써요
+            <button type="button" class="btn btn-sm" id="autoHome" hidden>평균으로</button>
+          </span>
+        </div>
+      </div>
+
+      <div class="sim-result">
+        <span class="result-label" data-role="saveLabel">한 달에 남는 돈</span>
+        <p class="result-big" id="saveBig" aria-live="polite">0<small>원</small></p>
+        <p class="result-sub" id="saveSub"></p>
+
+        <div class="bars" role="img" aria-labelledby="simSummary">
+          <div class="bar-row">
+            <span class="lab">배달</span>
+            <span class="track"><span class="fill delivery" id="barDelivery"></span></span>
+            <span class="amt" id="amtDelivery"></span>
+          </div>
+          <div class="bar-row">
+            <span class="lab">집밥</span>
+            <span class="track"><span class="fill home" id="barHome"></span></span>
+            <span class="amt" id="amtHome"></span>
+          </div>
+          <span class="sr" id="simSummary"></span>
+        </div>
+
+        <div class="chips" id="convChips"></div>
+        <p class="footnote" id="resultNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 02 주간 식단 -->
+  <section id="plan" class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2><span class="num">02</span>이번 주 식단</h2>
+        <p>칸을 눌러 메뉴를 바꾸세요. 10분 안에 끝나는 19가지, 1인분 2,600~4,200원.</p>
+      </div>
+      <div class="sec-actions">
+        <button type="button" class="btn btn-sm" id="fillDefault">기본 식단 채우기</button>
+        <button type="button" class="btn btn-sm btn-ghost" id="clearPlan">전체 비우기</button>
+      </div>
+    </div>
+
+    <div class="plan-sum" id="planSum"></div>
+    <div class="plan-grid" id="planGrid"></div>
+
+    <div class="card recipes" id="recipeCard">
+      <div class="recipes-head">
+        <h3>이번 주 레시피 노트 <span id="recipeCount"></span></h3>
+        <p>담은 메뉴의 조리 순서만 모았어요. 눌러서 펼치면 됩니다.</p>
+      </div>
+      <div id="recipeList"></div>
+    </div>
+  </section>
+
+  <!-- 03 장보기 -->
+  <section id="shop" class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2><span class="num">03</span>장보기 리스트</h2>
+        <p>담은 메뉴의 재료를 실제 포장 단위로 합산했어요. 포장째 사면 첫 주는 금액이 커 보이지만, 남은 건 다음 주에 쓰입니다.</p>
+      </div>
+    </div>
+
+    <div class="card grocery" id="grocery">
+      <div class="g-top">
+        <div class="g-total">
+          <div>
+            <span class="result-label">예상 장보기 금액</span>
+            <p class="num" id="gTotal" aria-live="polite">0<small>원</small></p>
+          </div>
+        </div>
+        <div class="g-split" id="gSplit"></div>
+        <div class="g-progress" aria-hidden="true"><i id="gProgress"></i></div>
+        <p class="g-progress-cap" id="gCap"></p>
+      </div>
+      <div id="gBody"></div>
+      <div class="g-foot">
+        <span class="left" id="gFootNote"></span>
+        <button type="button" class="btn btn-sm" id="stapleToggle" aria-pressed="false">쌀·양념 빼기</button>
+        <button type="button" class="btn btn-sm" id="copyList">📋 목록 복사</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 비교표 -->
+  <section id="compare" class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2><span class="num">04</span>1끼 구독 vs 직접 장보기</h2>
+        <p>정기배송이 편한 건 사실이에요. 다만 한 끼당 얼마인지 나란히 놓고 보면 답이 달라집니다.</p>
+      </div>
+    </div>
+
+    <div class="card cmp-wrap">
+      <table class="cmp">
+        <caption>온라인몰·대형마트 가격대를 참고한 2026년 추정치예요. 배송비·할인에 따라 달라집니다.</caption>
+        <thead>
+          <tr><th scope="col">항목</th><th scope="col">밀키트 정기구독</th><th scope="col">도시락 정기배송</th><th scope="col">직접 장보기</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">1끼 단가</th>
+            <td data-label="밀키트">5,900~7,500원</td>
+            <td data-label="도시락">5,200~6,400원</td>
+            <td data-label="직접 장보기" class="mine" id="cmpMineMeal"></td>
+          </tr>
+          <tr>
+            <th scope="row">한 달 20끼</th>
+            <td data-label="밀키트">118,000~150,000원</td>
+            <td data-label="도시락">104,000~128,000원</td>
+            <td data-label="직접 장보기" class="mine" id="cmpMineMonth"></td>
+          </tr>
+          <tr>
+            <th scope="row">배송비</th>
+            <td data-label="밀키트">3,000~4,000원 (3만원 이상 무료)</td>
+            <td data-label="도시락">2,500~3,500원</td>
+            <td data-label="직접 장보기" class="mine">없음 (직접 장보기)</td>
+          </tr>
+          <tr>
+            <th scope="row">최소 주문</th>
+            <td data-label="밀키트">보통 2인분부터</td>
+            <td data-label="도시락">5식 이상</td>
+            <td data-label="직접 장보기" class="mine">없음 · 1인분도 가능</td>
+          </tr>
+          <tr>
+            <th scope="row">조리 시간</th>
+            <td data-label="밀키트">10~15분</td>
+            <td data-label="도시락">전자레인지 2분</td>
+            <td data-label="직접 장보기" class="mine" id="cmpMinePrep"></td>
+          </tr>
+          <tr>
+            <th scope="row">메뉴 선택</th>
+            <td data-label="밀키트">주 10~20종</td>
+            <td data-label="도시락">고정 메뉴 순환</td>
+            <td data-label="직접 장보기" class="mine">19종에서 자유롭게</td>
+          </tr>
+          <tr>
+            <th scope="row">재료 낭비</th>
+            <td data-label="밀키트">거의 없음</td>
+            <td data-label="도시락">없음</td>
+            <td data-label="직접 장보기" class="mine">남는 재료 생김 → 팁으로 줄이기</td>
+          </tr>
+          <tr>
+            <th scope="row">영양·간 조절</th>
+            <td data-label="밀키트">보통</td>
+            <td data-label="도시락">어려움</td>
+            <td data-label="직접 장보기" class="mine">쉬움 (싱겁게·덜 맵게)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- 05 팁 -->
+  <section id="tips" class="wrap">
+    <div class="sec-head">
+      <div>
+        <h2><span class="num">05</span>냉장고 낭비 막는 팁</h2>
+        <p>장보기에서 "다음 주로" 잡힌 돈을 실제로 아끼는 방법들입니다.</p>
+      </div>
+    </div>
+
+    <div class="tips">
+      <div class="tip"><span class="ic">🧊</span><div><b>대파는 썰어서 바로 냉동</b><p>남은 대파는 송송 썰어 지퍼백에 넣고 얼리세요. 라면·볶음밥에 바로 넣으면 향이 살아 있어요.</p></div></div>
+      <div class="tip"><span class="ic">🥬</span><div><b>김치는 1회분씩 소분</b><p>큰 통째로 두면 꺼낼 때마다 상해요. 랩으로 한 끼씩 싸서 냉장 2주, 냉동 3개월.</p></div></div>
+      <div class="tip"><span class="ic">🫧</span><div><b>두부는 물을 갈아주기</b><p>개봉한 두부는 물을 2일에 한 번 갈아주면 5일 더 갑니다. 통째로 사도 덜 버려요.</p></div></div>
+      <div class="tip"><span class="ic">📸</span><div><b>장보기 전 냉장고 사진</b><p>한 장만 찍어두면 같은 양파를 세 번 사는 일이 줄어요. 장보기 목록과 나란히 보세요.</p></div></div>
+      <div class="tip"><span class="ic">🔪</span><div><b>일요일 30분 소분</b><p>양파·당근·양배추를 채 썰어 지퍼백에. 평일 조리 시간이 메뉴마다 3분씩 줄어듭니다.</p></div></div>
+      <div class="tip"><span class="ic">🗓</span><div><b>유통기한은 문 앞쪽으로</b><p>먼저 먹을 것을 앞에 두는 것만으로 버리는 양이 확 줄어요. 새로 산 건 뒤로.</p></div></div>
+      <div class="tip"><span class="ic">🍳</span><div><b>금요일은 '냉장고 파먹기'</b><p>식단표에서 하루를 비워두고 남은 재료로 볶음밥·찌개. 이번 주 장보기의 남는 재료가 여기서 소진됩니다.</p></div></div>
+      <div class="tip"><span class="ic">⚖️</span><div><b>1인분은 세 숫자만</b><p>쌀 200g(한 공기), 고기 150g, 채소 한 줌. 이 셋만 기억하면 4인분 레시피도 1인분이 됩니다.</p></div></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="lock">🔒 입력한 값은 이 브라우저에만 저장됩니다</span>
+    <span><b>한끼값</b>은 1인 가구·자취생이 배달 대신 집밥으로 바꿀 때 드는 돈과 시간을 가늠해 보는 계산기입니다. 로그인도, 개인정보 입력도 없고 모든 계산은 브라우저 안에서 끝납니다.</span>
+    <span>재료 가격은 2026년 대형마트·온라인몰 평균을 참고한 추정치이며 실제 매장 가격과 다를 수 있습니다. 배달비 절감액은 배달 횟수만큼을 그대로 집밥으로 바꿨다고 가정한 값입니다.</span>
+    <span><button type="button" class="btn btn-sm" id="resetAll">저장 초기화</button></span>
+  </div>
+</footer>
+
+<!-- 메뉴 선택 시트 -->
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" aria-hidden="true">
+  <div class="sheet-head">
+    <div class="sheet-grip" aria-hidden="true"></div>
+    <div class="row">
+      <div>
+        <h3 id="sheetTitle">메뉴 고르기</h3>
+        <span class="who">1인분 기준 · 재료값으로 계산한 단가</span>
+      </div>
+      <button type="button" class="btn btn-sm btn-ghost" id="sheetClose" aria-label="닫기">닫기</button>
+    </div>
+    <div class="search">
+      <input type="search" id="pickSearch" placeholder="메뉴·재료 검색 (예: 참치, 파스타)" aria-label="메뉴 검색">
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="조리 방법 필터"></div>
+  </div>
+  <div class="sheet-body" id="sheetBody"></div>
+  <div class="sheet-foot">
+    <div class="stepper">
+      <button type="button" id="stepMinus" aria-label="인분 줄이기">−</button>
+      <span id="stepperVal">1인분</span>
+      <button type="button" id="stepPlus" aria-label="인분 늘리기">＋</button>
+    </div>
+    <span class="spacer"></span>
+    <button type="button" class="btn btn-sm" id="pickOut">🥡 외식으로</button>
+    <button type="button" class="btn btn-sm btn-ghost" id="pickClear">비우기</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
