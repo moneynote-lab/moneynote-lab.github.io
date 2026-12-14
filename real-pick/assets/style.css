@@ -284,10 +284,11 @@ h1 .mark{background:linear-gradient(transparent 64%, var(--yellow) 64%, var(--ye
 .comparebar{
   position:fixed;left:0;right:0;bottom:0;z-index:60;
   background:var(--ink);color:var(--paper-2);
-  transform:translateY(101%);transition:transform .24s ease;
+  transform:translateY(101%);visibility:hidden;
+  transition:transform .24s ease, visibility .24s ease;
   border-top:1px solid var(--ink);
 }
-.comparebar.is-open{transform:translateY(0)}
+.comparebar.is-open{transform:translateY(0);visibility:visible}
 .comparebar .wrap{
   display:flex;align-items:center;gap:12px;padding-top:10px;padding-bottom:10px;
   min-height:58px;
