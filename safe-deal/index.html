@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>전세·직거래 안전거래 스캐너 — 깡통전세 위험도·HUG 보증한도·계약서 특약 30초</title>
+  <meta name="description" content="등기부 근저당과 보증금만 넣으면 깡통전세 위험 비율, 전세보증금반환보증(HUG) 가입 가능 한도, 직거래 사기 방어 체크리스트와 계약서 특약 문구까지 30초에 정리합니다. 입력값은 서버로 전송되지 않습니다." />
+  <meta name="keywords" content="깡통전세 계산기, 전세 안전도 계산기, 전세보증금반환보증, HUG 126%, 근저당 채권최고액, 전세 사기 예방, 계약서 특약, 전대차, 전세승계, 직거래 사기" />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://moneynote-lab.github.io/safe-deal/" />
+  <meta name="theme-color" content="#3182f6" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:site_name" content="자취생 머니노트" />
+  <meta property="og:title" content="전세·직거래 안전거래 스캐너 — 30초 안전도 계산 + 계약서 특약" />
+  <meta property="og:url" content="https://moneynote-lab.github.io/safe-deal/" />
+  <meta property="og:description" content="깡통전세 위험 비율, HUG 전세보증금반환보증 가입 한도, 사기 방어 체크리스트, 계약서에 붙일 특약 문구까지 한 화면에서." />
+
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%233182f6'/%3E%3Cpath d='M32 13l14 6v11c0 9.6-6 17-14 21-8-4-14-11.4-14-21V19l14-6z' fill='none' stroke='white' stroke-width='4' stroke-linejoin='round'/%3E%3Cpath d='M25.5 32.5l4.6 4.6 8.6-9.4' fill='none' stroke='white' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./styles.css" />
+
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "전세·직거래 안전거래 스캐너",
+      "url": "https://moneynote-lab.github.io/safe-deal/",
+      "applicationCategory": "FinanceApplication",
+      "operatingSystem": "All",
+      "inLanguage": "ko-KR",
+      "description": "전세 보증금과 등기부 근저당으로 깡통전세 위험 비율과 HUG 전세보증금반환보증 가입 한도를 계산하고, 사기 방어 체크리스트와 계약서 특약 문구를 만들어 주는 무료 도구입니다.",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "KRW" },
+      "publisher": { "@type": "Organization", "name": "자취생 머니노트" }
+    }
+  </script>
+</head>
+<body>
+  <div class="app">
+    <header class="hero">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v10M9.4 9.4h4a1.8 1.8 0 010 3.6h-3.6" stroke-linecap="round"></path></svg>
+        </span>
+        <span class="brand-name">자취생 머니노트</span>
+        <span class="brand-div" aria-hidden="true"></span>
+        <span class="brand-tag">안전거래 도구</span>
+      </div>
+
+      <h1>전세·직거래<br /><span class="accent">안전거래 스캐너</span></h1>
+      <p class="hero-sub">등기부 숫자 몇 개만 넣으면 <strong>깡통전세 위험도</strong>, <strong>전세보증보험 가입 가능성</strong>, 계약서에 그대로 붙일 <strong>특약 문구</strong>까지 30초에 정리됩니다.</p>
+
+      <ul class="hero-badges">
+        <li>입력값 서버 전송 0</li>
+        <li>회원가입 없음</li>
+        <li>2026. 12. 기준</li>
+      </ul>
+    </header>
+
+    <nav class="tabs" role="tablist" aria-label="도구 단계">
+      <button class="tab is-active" role="tab" id="tab-calc" aria-controls="panel-calc" aria-selected="true" data-tab="calc">
+        <span class="tab-num">1</span><span class="tab-label">안전도 계산</span>
+      </button>
+      <button class="tab" role="tab" id="tab-check" aria-controls="panel-check" aria-selected="false" tabindex="-1" data-tab="check">
+        <span class="tab-num">2</span><span class="tab-label">사기 체크</span>
+      </button>
+      <button class="tab" role="tab" id="tab-clause" aria-controls="panel-clause" aria-selected="false" tabindex="-1" data-tab="clause">
+        <span class="tab-num">3</span><span class="tab-label">계약 특약</span>
+      </button>
+    </nav>
+
+    <main>
+      <!-- ============================ 1. 계산기 ============================ -->
+      <section class="panel is-active" id="panel-calc" role="tabpanel" aria-labelledby="tab-calc">
+        <div class="layout">
+          <div class="col-input">
+            <div class="card">
+              <div class="card-head">
+                <h2>집 정보</h2>
+                <button type="button" class="link-btn" id="fillExample">예시로 채우기</button>
+              </div>
+
+              <div class="field">
+                <div class="label" id="lb-house">주택 유형</div>
+                <div class="seg seg-4" id="seg-house" role="group" aria-labelledby="lb-house">
+                  <button type="button" class="seg-btn is-active" data-value="apt" aria-pressed="true">아파트</button>
+                  <button type="button" class="seg-btn" data-value="villa" aria-pressed="false">빌라·연립</button>
+                  <button type="button" class="seg-btn" data-value="multi" aria-pressed="false">다가구·단독</button>
+                  <button type="button" class="seg-btn" data-value="officetel" aria-pressed="false">오피스텔</button>
+                </div>
+                <p class="hint" id="houseHint">아파트는 HUG가 KB시세를 먼저 봅니다. 매매 시세로 넣는 게 정확해요.</p>
+              </div>
+
+              <div class="field">
+                <div class="label" id="lb-region">지역 <span class="label-note">HUG 보증금 한도</span></div>
+                <div class="seg" id="seg-region" role="group" aria-labelledby="lb-region">
+                  <button type="button" class="seg-btn is-active" data-value="metro" aria-pressed="true">수도권 · 7억</button>
+                  <button type="button" class="seg-btn" data-value="other" aria-pressed="false">그 외 · 5억</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <div class="label" id="lb-priceMode">시세는 어떻게 넣을까요</div>
+                <div class="seg" id="seg-price" role="group" aria-labelledby="lb-priceMode">
+                  <button type="button" class="seg-btn is-active" data-value="market" aria-pressed="true">매매 시세 직접</button>
+                  <button type="button" class="seg-btn" data-value="official" aria-pressed="false">공시가격으로 환산</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label class="label" for="in-price" id="priceLabel">매매 시세</label>
+                <div class="input-wrap">
+                  <input id="in-price" type="text" inputmode="numeric" autocomplete="off" placeholder="36,000" aria-describedby="priceHint" />
+                  <span class="unit">만원</span>
+                </div>
+                <p class="hint" id="priceHint">국토교통부 실거래가에서 같은 단지·비슷한 면적의 최근 거래가를 보수적으로 넣으세요. <a href="https://rt.molit.go.kr" target="_blank" rel="noopener">실거래가 열기</a></p>
+              </div>
+
+              <div class="field">
+                <label class="label" for="in-deposit">내 보증금</label>
+                <div class="input-wrap">
+                  <input id="in-deposit" type="text" inputmode="numeric" autocomplete="off" placeholder="18,000" />
+                  <span class="unit">만원</span>
+                </div>
+              </div>
+
+              <div class="field-grid">
+                <div class="field">
+                  <label class="label" for="in-mortgage">선순위 근저당 <span class="label-note">채권최고액</span></label>
+                  <div class="input-wrap">
+                    <input id="in-mortgage" type="text" inputmode="numeric" autocomplete="off" placeholder="0" />
+                    <span class="unit">만원</span>
+                  </div>
+                  <p class="hint">등기부 을구. 실제 대출의 120~130%로 잡혀 있어요.</p>
+                </div>
+                <div class="field">
+                  <label class="label" for="in-senior">선순위 임차보증금</label>
+                  <div class="input-wrap">
+                    <input id="in-senior" type="text" inputmode="numeric" autocomplete="off" placeholder="0" />
+                    <span class="unit">만원</span>
+                  </div>
+                  <p class="hint">다가구·전대차만. 없으면 0.</p>
+                </div>
+              </div>
+
+              <p class="privacy">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.5"></rect><path d="M8 10.5V8a4 4 0 018 0v2.5" stroke-linecap="round"></path></svg>
+                입력한 숫자는 이 브라우저 안에서만 계산되고, 어디로도 전송·저장되지 않습니다.
+              </p>
+            </div>
+          </div>
+
+          <div class="col-result">
+            <div class="card result" id="resultCard" aria-live="off">
+              <div class="empty">
+                <div class="empty-icon" aria-hidden="true">
+                  <svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 7l14 6v12c0 9-6.4 15.6-14 19-7.6-3.4-14-10-14-19V13l14-6z"></path><path d="M17 24.5h14M17 29.5h9"></path></svg>
+                </div>
+                <p class="empty-title">시세와 보증금을 넣으면 바로 나옵니다</p>
+                <ol class="empty-steps">
+                  <li><b>등기부등본 을구</b>에서 근저당 채권최고액</li>
+                  <li>내가 넣을 <b>보증금</b></li>
+                  <li>같은 단지 최근 <b>매매 실거래가</b></li>
+                </ol>
+                <p class="empty-note">계산은 브라우저에서만 이뤄집니다.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="sticky-bar" id="stickyBar" hidden>
+          <div class="sticky-info">
+            <span class="dot" id="stickyDot"></span>
+            <span class="sticky-ratio" id="stickyRatio">0%</span>
+            <span class="sticky-tier" id="stickyTier">안전</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" data-goto="clause">특약 만들기</button>
+        </div>
+      </section>
+
+      <!-- ============================ 2. 체크리스트 ============================ -->
+      <section class="panel" id="panel-check" role="tabpanel" aria-labelledby="tab-check" hidden>
+        <div class="card">
+          <div class="check-head">
+            <div>
+              <h2>사기 방어 체크리스트</h2>
+              <p class="hint">확인했으면 <b>확인</b>, 문제를 발견했으면 <b>문제</b>를 누르세요. 문제로 표시한 항목은 3단계 특약과 인쇄물에 자동으로 들어갑니다.</p>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress"><span class="progress-bar" id="progressBar"></span></div>
+              <span class="progress-text" id="progressText">0 / 0 확인</span>
+            </div>
+          </div>
+
+          <div class="chips" id="checkFilter" role="group" aria-label="체크리스트 필터">
+            <button type="button" class="chip is-active" data-filter="all" aria-pressed="true">전체</button>
+            <button type="button" class="chip" data-filter="must" aria-pressed="false">필수만</button>
+            <button type="button" class="chip" data-filter="bad" aria-pressed="false">문제 <span id="badCount">0</span></button>
+          </div>
+
+          <div id="checkGroups"></div>
+
+          <div class="check-summary" id="checkSummary" hidden></div>
+        </div>
+      </section>
+
+      <!-- ============================ 3. 특약 ============================ -->
+      <section class="panel" id="panel-clause" role="tabpanel" aria-labelledby="tab-clause" hidden>
+        <div class="layout">
+          <div class="col-input">
+            <div class="card">
+              <h2>어떤 계약인가요</h2>
+              <div class="field">
+                <div class="label" id="lb-deal">계약 유형</div>
+                <div class="seg seg-wrap" id="seg-deal" role="group" aria-labelledby="lb-deal">
+                  <button type="button" class="seg-btn is-active" data-value="jeonse" aria-pressed="true">전세</button>
+                  <button type="button" class="seg-btn" data-value="monthly" aria-pressed="false">반전세·월세</button>
+                  <button type="button" class="seg-btn" data-value="sublet" aria-pressed="false">전대차</button>
+                  <button type="button" class="seg-btn" data-value="transfer" aria-pressed="false">전세승계</button>
+                  <button type="button" class="seg-btn" data-value="used" aria-pressed="false">중고 직거래</button>
+                </div>
+                <p class="hint" id="dealHint">전세 계약이면 근저당·전입신고·보증보험 특약이 들어갑니다.</p>
+              </div>
+
+              <details class="opt-box" id="optBox">
+                <summary>추가 설정 <span>대리인 · 신탁 · 근저당 말소 · 보증보험</span></summary>
+                <div class="toggle-list">
+                  <label class="toggle">
+                    <input type="checkbox" id="opt-delegate" />
+                    <span class="toggle-text"><b>대리인과 계약합니다</b><span>위임장·인감증명서 확인 특약이 추가됩니다.</span></span>
+                  </label>
+                  <label class="toggle">
+                    <input type="checkbox" id="opt-trust" />
+                    <span class="toggle-text"><b>신탁등기된 집입니다</b><span>수탁자 승낙을 조건으로 하는 특약이 추가됩니다.</span></span>
+                  </label>
+                  <label class="toggle">
+                    <input type="checkbox" id="opt-payoff" checked />
+                    <span class="toggle-text"><b>근저당은 잔금일에 말소받습니다</b><span>말소 조건과 미이행 시 해제 특약이 들어갑니다.</span></span>
+                  </label>
+                  <label class="toggle">
+                    <input type="checkbox" id="opt-guarantee" checked />
+                    <span class="toggle-text"><b>보증보험 가입 거절 시 계약 해제</b><span>보험 가입 실패를 이유로 계약을 되돌릴 수 있게 합니다.</span></span>
+                  </label>
+                </div>
+              </details>
+
+              <p class="hint">1단계에서 넣은 금액과 2단계의 <b>문제</b> 표시가 특약 문구에 자동으로 채워집니다.</p>
+            </div>
+          </div>
+
+          <div class="col-result">
+            <div class="card">
+              <div class="card-head">
+                <h2>계약서 특약 <span class="count" id="clauseCount">0</span></h2>
+                <div class="btn-row">
+                  <button type="button" class="btn btn-primary btn-sm" id="copyAll">특약 복사</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="saveTxt">파일 저장</button>
+                </div>
+              </div>
+              <p class="clause-lead">계약서 <b>특약사항</b>란에 번호째 붙여 넣고, 임대인·임차인 도장을 받으세요.</p>
+              <div id="clauses"></div>
+              <p class="hint clause-foot">특약은 참고 문구입니다. 보증금이 크거나 분쟁이 예상되면 변호사·공인중개사 검토를 받으세요.</p>
+              <button type="button" class="btn btn-ghost btn-block" id="printAll">체크리스트·특약 인쇄</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <section class="how">
+      <h2>어떻게 계산하나요</h2>
+      <details>
+        <summary>깡통전세 위험 비율 <span>(선순위 + 내 보증금) ÷ 시세</span></summary>
+        <div class="how-body">
+          <p>내 보증금만 시세로 나눈 <b>전세가율</b>과 다릅니다. 경매로 넘어가면 근저당과 먼저 들어온 세입자 보증금이 내 앞에서 먼저 배당되므로, 그 돈까지 모두 더해 시세와 비교합니다.</p>
+          <p>흔히 <b>70% 이하 안전, 70~80% 주의, 80% 초과 위험</b>으로 보는데, 법으로 정해진 기준은 아닙니다. 시세가 조금만 떨어져도 위험해지는 선을 보수적으로 잡은 참고선입니다.</p>
+          <p>근저당은 실제 대출 잔액이 아니라 등기부 을구의 <b>채권최고액</b>으로 넣으세요. 경매에서는 이자·지연손해금까지 붙어 채권최고액 한도까지 배당될 수 있습니다.</p>
+        </div>
+      </details>
+      <details>
+        <summary>HUG 전세보증금반환보증 한도 <span>주택가격 × 90% − 선순위</span></summary>
+        <div class="how-body">
+          <p>보증한도는 <b>주택가격 × 90% − 선순위채권</b>입니다. 주택가격은 아파트·주거용 오피스텔이면 KB시세·한국부동산원 시세를 먼저 보고, 시세가 없으면 <b>공시가격 × 140%</b>를 씁니다. 연립·다세대·단독·다가구는 공시가격 × 140%가 먼저라서, 결국 <b>공시가격의 126%</b>가 보증금과 선순위 채권 합계의 상한이 됩니다. 이 계산기가 '공시가격으로 환산'을 고르면 이 126% 기준으로 계산합니다.</p>
+          <p>같이 보는 조건이 더 있습니다. 선순위 채권이 주택가액(주택가격 × 90%)의 <b>60% 이내</b>, 보증금이 <b>수도권 7억·그 외 5억 이하</b>, 등기부 갑구에 압류·가압류·경매개시결정 등이 없을 것, 위반건축물이 아닐 것, 전입신고와 확정일자를 받았을 것, 계약기간 1년 이상, 공인중개사가 날인한 계약서일 것. 신청은 잔금일·전입신고일 중 늦은 날부터 <b>계약기간의 절반</b>이 지나기 전까지입니다.</p>
+          <p>보증 가입이 된다고 안전한 것은 아닙니다. 보증은 임대인이 돈을 못 돌려줄 때 대신 받는 장치이고, 그 뒤 임대인에게 구상권이 청구됩니다. 위험 비율이 높으면 가입 여부와 별개로 계약을 다시 보세요.</p>
+        </div>
+      </details>
+      <details>
+        <summary>숫자가 맞는지 확인할 출처</summary>
+        <div class="how-body">
+          <ul class="src-list">
+            <li><a href="https://www.khug.or.kr" target="_blank" rel="noopener">주택도시보증공사(HUG)</a> — 전세보증금반환보증 상품 안내</li>
+            <li><a href="https://www.iros.go.kr" target="_blank" rel="noopener">인터넷등기소</a> — 등기부등본 갑구·을구 열람(700원)</li>
+            <li><a href="https://rt.molit.go.kr" target="_blank" rel="noopener">국토교통부 실거래가 공개시스템</a> — 매매·전세 실거래가</li>
+            <li><a href="https://www.realtyprice.kr" target="_blank" rel="noopener">부동산공시가격 알리미</a> — 공동주택·개별주택 공시가격</li>
+            <li><a href="https://www.eum.go.kr" target="_blank" rel="noopener">정부24·건축물대장</a> — 위반건축물 표시, 용도 확인</li>
+            <li><a href="https://www.adr.go.kr" target="_blank" rel="noopener">주택임대차분쟁조정위원회</a> — 분쟁 조정 신청</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
+    <footer class="foot">
+      <div class="foot-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v10M9.4 9.4h4a1.8 1.8 0 010 3.6h-3.6" stroke-linecap="round"></path></svg>
+        </span>
+        <span>자취생 머니노트</span>
+      </div>
+      <p><b>참고용 도구입니다.</b> 법률·세무·투자 자문이 아니며, 계약의 적법성이나 보증 가입 승인을 보장하지 않습니다. 실제 계약 전에는 등기부등본·건축물대장을 다시 확인하고, HUG·HF·공인중개사·변호사에게 해당 매물로 직접 확인하세요. 제도와 기준은 2026년 12월 기준이며 바뀔 수 있습니다.</p>
+      <p class="foot-meta">입력값은 어디에도 저장되지 않습니다 · <a href="https://moneynote-lab.github.io/">머니노트 랩</a></p>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div id="printArea" aria-hidden="true"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
