@@ -375,8 +375,12 @@
     var m = t.match(re instanceof RegExp && re.global ? new RegExp(re.source) : re);
     if (!m) return '';
     var i = t.indexOf(m[0]);
-    var s = Math.max(0, i - 26), e = Math.min(t.length, i + m[0].length + 34);
-    return (s > 0 ? '…' : '') + esc(t.slice(s, e)).replace(esc(m[0]), '<em>' + esc(m[0]) + '</em>') + (e < t.length ? '…' : '');
+    var end = i + m[0].length;
+    // 하이라이트가 단어 중간에서 끊기지 않게 한글 음절만 이어 붙인다.
+    while (end < t.length && end - i < 22 && /[\uAC00-\uD7A3]/.test(t.charAt(end))) end++;
+    var s = Math.max(0, i - 26), e = Math.min(t.length, end + 34);
+    var hit = t.slice(i, end);
+    return (s > 0 ? '…' : '') + esc(t.slice(s, i)) + '<em>' + esc(hit) + '</em>' + esc(t.slice(end, e)) + (e < t.length ? '…' : '');
   }
   function repeatedPhrase(t) {
     var words = t.replace(/[^\p{L}\p{N} ]/gu, ' ').split(/\s+/).filter(function (w) { return w.length > 1; });
