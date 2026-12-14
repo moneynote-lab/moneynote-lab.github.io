@@ -6,13 +6,14 @@
 | 경로 | 도구 | 한 줄 소개 |
 | --- | --- | --- |
 | [`./deposit-guard/`](./deposit-guard/) | 퇴실 방어 (Deposit Guard) | 원상복구 감가상각·장기수선충당금·청소비 진단 + 대응 문자 |
+| [`./real-pick/`](./real-pick/) | 광고뺀 픽 (RealPick) | 단점부터 적는 생활용품 비교 + 광고 판별기 |
 | [`./solo-afterwork/`](./solo-afterwork/) | 혼놀 보드 | 퇴근 후 혼자 노는 취향 보드 (루트 33개) |
 | [`./solo-meal-plan/`](./solo-meal-plan/) | 한끼값 | 1인 가구 가성비 한끼 플래너 (배달 vs 집밥 절감 계산) |
 
 ## 운영 방식
 
 - GitHub Pages, `main` 브랜치 루트. Jekyll 처리 없이 원본 그대로 서빙(`.nojekyll`).
-- 각 도구는 서브폴더 단위로 배포합니다: `deposit-guard/`, `solo-afterwork/`, `solo-meal-plan/`.
+- 각 도구는 서브폴더 단위로 배포합니다: `deposit-guard/`, `real-pick/`, `solo-afterwork/`, `solo-meal-plan/`.
 - 사용자 데이터는 저장하지 않습니다. `solo-*` 도구의 입력값은 방문자 브라우저의 `localStorage`에만 남고, `deposit-guard/`는 아무것도 저장하지 않습니다.
 - 쿠키·분석 스크립트·광고 스크립트를 넣지 않습니다.
 
