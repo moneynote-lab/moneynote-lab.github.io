@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>퇴실 방어 — 원상복구·관리비 바가지 계산기 | 머니노트 랩</title>
+<meta name="description" content="퇴실할 때 받은 원상복구·청소비·관리비 청구가 적정한지 3분 만에 확인합니다. 감가상각 계산, 장기수선충당금 반환액 계산, 바로 보낼 수 있는 대응 문자 3종. 설치·로그인·개인정보 입력 없이 브라우저에서 바로.">
+<meta name="theme-color" content="#f6f2ea">
+<meta property="og:title" content="퇴실 방어 — 원상복구·관리비 바가지 계산기">
+<meta property="og:description" content="도배·장판 감가상각, 장기수선충당금 반환액, 청소비 근거 확인까지. 퇴실 정산에서 새는 돈을 계산하고 대응 문자까지.">
+<meta property="og:type" content="website">
+<meta name="robots" content="index,follow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2312100e'/%3E%3Cpath d='M16 5l9 3.6v7.1c0 5.4-3.7 9.7-9 11.3-5.3-1.6-9-5.9-9-11.3V8.6L16 5z' fill='none' stroke='%23ffcf7a' stroke-width='2.2' stroke-linejoin='round'/%3E%3Cpath d='M11.8 16.2l3 3 5.6-6' fill='none' stroke='%23ffcf7a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#171410;
+    --ink-2:#4a423a;
+    --ink-3:#7d7368;
+    --paper:#f6f2ea;
+    --card:#fffdf9;
+    --line:#e3d9c9;
+    --line-strong:#cfc2ad;
+    --accent:#a8521f;
+    --accent-soft:#f6e6d9;
+    --dark:#12100e;
+    --good:#1d6b4e;
+    --good-bg:#e9f3ed;
+    --warn:#8a5a10;
+    --warn-bg:#fbf2dd;
+    --bad:#a52a2a;
+    --bad-bg:#fbeae7;
+    --radius:18px;
+    --wrap:1060px;
+    --shadow:0 1px 2px rgba(23,20,16,.05), 0 14px 30px -20px rgba(23,20,16,.4);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    line-height:1.62;word-break:keep-all;overflow-wrap:break-word;
+    -webkit-font-smoothing:antialiased;
+  }
+  img{max-width:100%}
+  a{color:inherit}
+  button{font:inherit;color:inherit}
+  .skip{position:absolute;left:-9999px;top:0;background:var(--ink);color:#fff;padding:.7rem 1rem;z-index:60;border-radius:0 0 10px 0}
+  .skip:focus{left:0}
+  .wrap{width:100%;max-width:var(--wrap);margin:0 auto;padding:0 20px}
+
+  /* ---------- top bar ---------- */
+  .topbar{position:sticky;top:0;z-index:30;background:rgba(246,242,234,.9);backdrop-filter:saturate(1.2) blur(10px);border-bottom:1px solid var(--line)}
+  .topbar .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding-top:8px;padding-bottom:8px}
+  .brand{display:flex;align-items:center;gap:9px;text-decoration:none;min-width:0}
+  .brand-mark{width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:var(--dark);display:grid;place-items:center}
+  .brand-mark svg{width:16px;height:16px}
+  .brand-txt{display:flex;flex-direction:column;line-height:1.2;min-width:0}
+  .brand-name{font-weight:800;letter-spacing:-.02em;font-size:.97rem;white-space:nowrap}
+  .brand-sub{font-size:.68rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-3);white-space:nowrap}
+  .topnav{display:flex;gap:14px;font-size:.86rem;color:var(--ink-2)}
+  .topnav a{text-decoration:none;padding:6px 0;border-bottom:1px solid transparent;white-space:nowrap}
+  .topnav a:hover,.topnav a:focus-visible{border-bottom-color:var(--accent);color:var(--ink)}
+
+  /* ---------- hero ---------- */
+  .hero{padding:40px 0 8px}
+  .eyebrow{margin:0 0 12px;font-size:.74rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  .hero h1{margin:0 0 14px;font-size:clamp(1.75rem,5.6vw,2.7rem);line-height:1.2;letter-spacing:-.035em;font-weight:800;max-width:22ch;text-wrap:balance}
+  .hero h1 em{font-style:normal;background:linear-gradient(transparent 62%,var(--accent-soft) 62%)}
+  .hero p.lede{margin:0 0 18px;color:var(--ink-2);font-size:1rem;max-width:56ch}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 22px}
+  .chips li{font-size:.78rem;color:var(--ink-2);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:5px 11px;display:flex;align-items:center;gap:6px}
+  .chips li b{color:var(--ink);font-weight:700}
+  .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}
+
+  /* ---------- tabs ---------- */
+  .tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 22px}
+  .tab{
+    appearance:none;border:1px solid var(--line);background:var(--card);border-radius:14px;
+    padding:12px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;
+    transition:border-color .15s, background .15s, box-shadow .15s;
+  }
+  .tab .num{font-size:.7rem;letter-spacing:.1em;color:var(--ink-3);font-weight:700}
+  .tab .t{font-weight:750;font-size:.95rem;letter-spacing:-.01em;line-height:1.35}
+  .tab:hover{border-color:var(--line-strong)}
+  .tab[aria-selected="true"]{background:var(--dark);border-color:var(--dark);color:#fdf8ef;box-shadow:var(--shadow)}
+  .tab[aria-selected="true"] .num{color:#e8b98a}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  /* ---------- panels ---------- */
+  .panel{padding-bottom:34px}
+  .panel[hidden]{display:none}
+  .section-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin:0 0 6px}
+  .section-head h2{margin:0;font-size:1.24rem;letter-spacing:-.025em;font-weight:800}
+  .section-head .hint{font-size:.82rem;color:var(--ink-3)}
+  .note{margin:0 0 16px;font-size:.86rem;color:var(--ink-2);background:#fbf7ef;border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;padding:10px 14px}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px;margin:0 0 16px}
+  .card h3{margin:0 0 12px;font-size:.98rem;letter-spacing:-.01em;font-weight:750;display:flex;align-items:center;gap:8px}
+  .card h3 .badge{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);border:1px solid var(--line);border-radius:6px;padding:2px 6px;font-weight:700}
+
+  .field-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+  .field{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .field>label,.field .lab{font-size:.8rem;font-weight:700;color:var(--ink-2);letter-spacing:-.01em}
+  .field .unit{font-size:.74rem;color:var(--ink-3);font-weight:600}
+  input[type=text],input[type=number],select,textarea{
+    width:100%;min-width:0;font:inherit;font-size:.92rem;color:var(--ink);background:#fff;
+    border:1px solid var(--line-strong);border-radius:10px;padding:9px 11px;appearance:none;
+  }
+  select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%237d7368' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:30px}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(168,82,31,.14)}
+  input[type=number]{-moz-appearance:textfield}
+  input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .inline{display:flex;gap:8px;align-items:center}
+  .inline input{width:88px;text-align:right}
+  .check{display:flex;gap:9px;align-items:flex-start;font-size:.88rem;color:var(--ink-2);cursor:pointer;padding:7px 0;line-height:1.5}
+  .check input{appearance:none;width:19px;height:19px;flex:0 0 19px;margin-top:2px;border:1.5px solid var(--line-strong);border-radius:5px;background:#fff;cursor:pointer;position:relative}
+  .check input:checked{background:var(--accent);border-color:var(--accent)}
+  .check input:checked::after{content:"";position:absolute;left:5px;top:1px;width:6px;height:11px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(40deg)}
+  .check input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  .btn{appearance:none;border:1px solid var(--line-strong);background:#fff;border-radius:11px;padding:10px 15px;font-size:.88rem;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:7px;transition:background .15s,border-color .15s,transform .06s}
+  .btn:hover{background:#fdf8ef;border-color:var(--ink-3)}
+  .btn:active{transform:translateY(1px)}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn.primary{background:var(--dark);color:#fdf8ef;border-color:var(--dark)}
+  .btn.primary:hover{background:#231f1a}
+  .btn.ghost{background:transparent;border-color:var(--line)}
+  .btn.sm{padding:7px 11px;font-size:.8rem}
+  .btn-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+  /* ---------- item rows ---------- */
+  .item{border:1px solid var(--line);border-radius:14px;padding:14px;background:#fffefa;margin:0 0 12px}
+  .item-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+  .item-title{font-size:.86rem;font-weight:800;color:var(--ink-2);letter-spacing:-.01em;display:flex;align-items:center;gap:7px}
+  .item-title .idx{width:20px;height:20px;border-radius:6px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-size:.72rem;font-weight:800}
+  .del{appearance:none;border:0;background:transparent;color:var(--ink-3);cursor:pointer;font-size:.8rem;padding:4px 6px;border-radius:7px}
+  .del:hover{background:var(--bad-bg);color:var(--bad)}
+  .item .field-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .item-out{margin:12px 0 0;padding:11px 12px;border-radius:11px;background:#f7f3ea;border:1px dashed var(--line-strong);font-size:.85rem;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+  .item-out b{color:var(--ink)}
+
+  /* ---------- results ---------- */
+  .verdict{border-radius:var(--radius);border:1px solid var(--line);padding:18px;margin:0 0 16px;background:var(--card);box-shadow:var(--shadow)}
+  .verdict .top{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:0 0 10px}
+  .verdict h3{margin:0;font-size:1rem;font-weight:800;letter-spacing:-.02em}
+  .pill{font-size:.74rem;font-weight:800;border-radius:999px;padding:4px 10px;letter-spacing:-.01em;white-space:nowrap}
+  .pill.good{background:var(--good-bg);color:var(--good)}
+  .pill.warn{background:var(--warn-bg);color:var(--warn)}
+  .pill.bad{background:var(--bad-bg);color:var(--bad)}
+  .pill.mute{background:#f1ece2;color:var(--ink-2)}
+  .amounts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 12px}
+  .amt{background:#fbf7ef;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+  .amt .k{font-size:.76rem;color:var(--ink-3);font-weight:700}
+  .amt .v{font-size:1.16rem;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin-top:2px}
+  .amt.hi{background:var(--bad-bg);border-color:#eccfc9}
+  .amt.hi .v{color:var(--bad)}
+  .amt.safe .v{color:var(--good)}
+  .lede-sm{margin:0;font-size:.88rem;color:var(--ink-2)}
+
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{border-collapse:collapse;width:100%;font-size:.86rem;min-width:520px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:.76rem;letter-spacing:.02em;color:var(--ink-3);font-weight:800;background:#faf6ee;white-space:nowrap}
+  td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  tbody tr:last-child td{border-bottom:0}
+  tfoot td{font-weight:800;background:#faf6ee;border-top:1px solid var(--line-strong)}
+  .src{font-size:.72rem;color:var(--ink-3);display:block;font-weight:500;margin-top:2px}
+
+  /* ---------- diagnose list ---------- */
+  .find{border:1px solid var(--line);border-radius:13px;padding:13px 14px;background:#fffefa;margin:0 0 10px}
+  .find .fh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 5px}
+  .find .ft{font-weight:800;font-size:.9rem;letter-spacing:-.01em}
+  .find p{margin:0;font-size:.85rem;color:var(--ink-2)}
+  .find .law{margin-top:7px;font-size:.76rem;color:var(--ink-3);line-height:1.5}
+  .find .law b{color:var(--ink-2);font-weight:700}
+  .empty{font-size:.86rem;color:var(--ink-3);background:#f7f3ea;border:1px dashed var(--line-strong);border-radius:12px;padding:13px;margin:0}
+
+  /* ---------- letter ---------- */
+  .tpl-pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
+  .tpl{appearance:none;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:13px;padding:12px;cursor:pointer;display:flex;flex-direction:column;gap:4px;transition:border-color .15s,box-shadow .15s}
+  .tpl .tk{font-size:.7rem;letter-spacing:.08em;color:var(--ink-3);font-weight:800}
+  .tpl .tn{font-weight:750;font-size:.88rem;line-height:1.4}
+  .tpl:hover{border-color:var(--line-strong)}
+  .tpl[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 3px rgba(168,82,31,.12);background:#fffaf3}
+  .tpl:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  textarea#letter{min-height:290px;line-height:1.72;font-size:.9rem;resize:vertical;background:#fff}
+  .letter-bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+  .letter-bar .meta{font-size:.76rem;color:var(--ink-3)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);background:var(--dark);color:#fff;font-size:.85rem;font-weight:700;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;box-shadow:0 12px 30px -12px rgba(0,0,0,.6)}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- footer blocks ---------- */
+  .disclaimer{background:#fbf2f0;border:1px solid #eccfc9;border-radius:var(--radius);padding:16px 18px;margin:8px 0 16px}
+  .disclaimer h2{margin:0 0 6px;font-size:.95rem;font-weight:800;color:#8d2b22}
+  .disclaimer p{margin:0;font-size:.84rem;color:#6f3a33}
+  .sources{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;margin:0 0 16px}
+  .sources h2{margin:0 0 10px;font-size:.95rem;font-weight:800}
+  .sources ol{margin:0;padding-left:1.1rem;font-size:.82rem;color:var(--ink-2);line-height:1.75}
+  .sources a{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
+  .sources .fine{margin:10px 0 0;font-size:.76rem;color:var(--ink-3)}
+  footer.site{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--ink-3);font-size:.8rem}
+  footer.site a{color:var(--ink-2)}
+  .foot-links{display:flex;flex-wrap:wrap;gap:14px;margin:0 0 10px}
+  .foot-links a{text-decoration:none;border-bottom:1px solid var(--line-strong)}
+  .foot-links a:hover{border-bottom-color:var(--accent)}
+
+  @media (max-width:720px){
+    .hero{padding:26px 0 4px}
+    .tabs{grid-template-columns:1fr;gap:6px}
+    .tab{flex-direction:row;align-items:center;gap:9px;padding:10px 12px}
+    .tab .num{flex:0 0 auto}
+    .tpl-pick{grid-template-columns:1fr}
+    .card{padding:15px}
+    .verdict{padding:15px}
+    .amounts{grid-template-columns:1fr 1fr}
+    table{min-width:0}
+    .mob-stack thead{display:none}
+    .mob-stack tr{display:block;border-bottom:1px solid var(--line);padding:8px 0}
+    .mob-stack tbody tr:last-child{border-bottom:0}
+    .mob-stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right}
+    .mob-stack td::before{content:attr(data-th);font-size:.76rem;color:var(--ink-3);font-weight:700;text-align:left;flex:0 0 auto}
+    .mob-stack tfoot td{background:transparent;font-weight:800}
+    .mob-stack tfoot tr{display:flex;justify-content:space-between;gap:10px;background:#faf6ee;border-radius:10px;padding:8px 10px;margin-top:6px}
+    .mob-stack tfoot td::before{font-weight:700}
+    .topnav{font-size:.8rem;gap:10px}
+  }
+  @media (max-width:560px){
+    .field-grid,.item .field-grid{grid-template-columns:1fr}
+    .item{padding:12px}
+    .inline input{width:104px}
+    .tab .t{font-size:.9rem}
+  }
+  @media (max-width:400px){
+    .amounts{grid-template-columns:1fr}
+    .wrap{padding:0 15px}
+    .brand-sub{display:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  @media print{.topbar,.tabs,.btn,.toast,.del{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="../">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 32 32" fill="none"><path d="M9 22V10h3l4 6 4-6h3v12h-2.6v-7.2L16 20.6l-4.4-5.8V22z" fill="#ffcf7a"/></svg>
+      </span>
+      <span class="brand-txt">
+        <span class="brand-name">퇴실 방어</span>
+        <span class="brand-sub">MoneyNote Lab</span>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="주요 링크">
+      <a href="../">머니노트 랩</a>
+      <a href="#sources">근거·출처</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <div class="wrap">
+    <section class="hero">
+      <p class="eyebrow">Deposit Guard · 퇴실 정산 방어</p>
+      <h1>퇴실 정산, <em>이 금액이 맞는지</em> 3분 안에 확인</h1>
+      <p class="lede">원상복구비·청소비·관리비 청구는 아무 숫자나 붙여도 되는 게 아닙니다. 항목별 감가상각과 법령·판례 기준을 대입해 <b>적정 상한</b>과 <b>돌려받을 돈</b>을 계산하고, 그대로 보낼 수 있는 문자까지 만들어 드립니다.</p>
+      <ul class="chips">
+        <li><span class="dot"></span><b>법령·판례</b> 기준 계산</li>
+        <li><span class="dot"></span>설치·로그인 <b>없음</b></li>
+        <li><span class="dot"></span>입력값 전송·저장 <b>0</b></li>
+      </ul>
+    </section>
+
+    <div class="tabs" role="tablist" aria-label="도구 선택">
+      <button class="tab" role="tab" id="tab-calc" aria-controls="panel-calc" aria-selected="true">
+        <span class="num">01</span><span class="t">원상복구 감가상각 계산</span>
+      </button>
+      <button class="tab" role="tab" id="tab-diag" aria-controls="panel-diag" aria-selected="false" tabindex="-1">
+        <span class="num">02</span><span class="t">관리비·정산 바가지 진단</span>
+      </button>
+      <button class="tab" role="tab" id="tab-msg" aria-controls="panel-msg" aria-selected="false" tabindex="-1">
+        <span class="num">03</span><span class="t">대응 문자 만들기</span>
+      </button>
+    </div>
+
+    <!-- =================== 01 계산기 =================== -->
+    <section class="panel" id="panel-calc" role="tabpanel" aria-labelledby="tab-calc" tabindex="0">
+      <div class="section-head">
+        <h2>원상복구 감가상각 계산</h2>
+        <span class="hint">청구 항목을 하나씩 넣으면 항목별 적정 상한이 나옵니다</span>
+      </div>
+      <p class="note"><b>통상의 손모</b>(살면서 생기는 변색·눌린 자국·못자국 등)는 특약이 없는 한 임대인 부담입니다. 아래 표의 <b>내용연수</b>는 LH 「임대주택 수선비 부담 및 원상복구 기준」 별표4와 판례를 참고한 값으로, 일반 임대차에서는 감가를 따지는 <b>참고 기준</b>입니다.</p>
+
+      <div class="card">
+        <h3>거주 기간 <span class="badge">공통</span></h3>
+        <div class="field-grid">
+          <div class="field">
+            <span class="lab">입주일 ~ 퇴거일</span>
+            <div class="inline">
+              <input type="number" id="years" min="0" max="40" step="1" value="3" inputmode="numeric" aria-label="거주 년">
+              <span class="unit">년</span>
+              <input type="number" id="months" min="0" max="11" step="1" value="0" inputmode="numeric" aria-label="거주 개월">
+              <span class="unit">개월</span>
+            </div>
+            <span class="unit">모르면 대략으로 넣어도 됩니다</span>
+          </div>
+          <div class="field">
+            <span class="lab">계산 결과 보기</span>
+            <div class="btn-row" style="margin-top:2px">
+              <button type="button" class="btn sm ghost" id="demo">예시로 채워보기</button>
+              <button type="button" class="btn sm ghost" id="reset-calc">비우기</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="items"></div>
+
+      <div class="btn-row" style="margin:0 0 18px">
+        <button type="button" class="btn primary" id="add-item">+ 항목 추가</button>
+      </div>
+
+      <div class="verdict" id="calc-verdict" aria-live="polite"></div>
+
+      <div class="card" id="calc-table-card">
+        <h3>항목별 산정 내역</h3>
+        <div class="tbl-wrap">
+          <table class="mob-stack" id="calc-table">
+            <thead>
+              <tr><th>항목</th><th>내용연수</th><th class="num">경과</th><th class="num">청구액</th><th class="num">적정 상한</th><th class="num">차액</th></tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <p class="src" style="margin-top:10px">경과 = 입주 전 사용 연수 + 거주 기간. 적정 상한은 청구액 × (1 − 경과 ÷ 내용연수), 100원 미만 버림. 내용연수를 넘기면 0원입니다.</p>
+      </div>
+    </section>
+
+    <!-- =================== 02 진단기 =================== -->
+    <section class="panel" id="panel-diag" role="tabpanel" aria-labelledby="tab-diag" tabindex="0" hidden>
+      <div class="section-head">
+        <h2>관리비·퇴실 정산 바가지 진단</h2>
+        <span class="hint">고지서와 계약서만 보면 됩니다</span>
+      </div>
+      <p class="note">관리비 고지서에 <b>장기수선충당금</b>이 따로 적혀 있었다면, 그 돈은 원래 집주인이 내야 하는 돈입니다. 임차인이 대신 냈으면 퇴실할 때 돌려받습니다. 아래에 넣으면 얼마인지 계산해 드립니다.</p>
+
+      <div class="card">
+        <h3>기본 정보</h3>
+        <div class="field-grid">
+          <div class="field">
+            <label for="housing">주거 형태</label>
+            <select id="housing">
+              <option value="apt">아파트</option>
+              <option value="villa">다세대·연립·빌라</option>
+              <option value="officetel">오피스텔·상가주택 원룸</option>
+              <option value="unknown">모르겠음</option>
+            </select>
+            <span class="unit">공동주택 여부로 장기수선충당금 반환 대상이 갈립니다</span>
+          </div>
+          <div class="field">
+            <label for="liveMonths">거주 개월 수</label>
+            <input type="number" id="liveMonths" min="0" max="480" step="1" value="24" inputmode="numeric">
+            <span class="unit">관리비 납부 개월과 같게 넣으면 됩니다</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>장기수선충당금 <span class="badge">돌려받을 돈</span></h3>
+        <div class="field-grid">
+          <div class="field">
+            <label for="ltaMonthly">관리비 고지서의 월 장기수선충당금</label>
+            <div class="inline"><input type="text" id="ltaMonthly" data-money="1" value="0" inputmode="numeric" autocomplete="off" aria-label="월 장기수선충당금"><span class="unit">원</span></div>
+            <span class="unit">고지서에 「장기수선충당금」으로 따로 적힌 금액</span>
+          </div>
+          <div class="field">
+            <label for="ltaPaid">실제로 낸 기간</label>
+            <div class="inline"><input type="number" id="ltaPaid" min="0" max="480" step="1" value="0" inputmode="numeric" aria-label="장기수선충당금 납부 개월"><span class="unit">개월</span></div>
+            <span class="unit">비어 있으면 위 거주 개월로 계산합니다</span>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="ltaClause"><span>계약서 특약에 「장기수선충당금은 임차인이 부담한다」고 적혀 있다</span></label>
+      </div>
+
+      <div class="card">
+        <h3>퇴실 청소비 <span class="badge">근거 확인</span></h3>
+        <div class="field-grid">
+          <div class="field">
+            <label for="cleanFee">청구받은(공제된) 청소비</label>
+            <div class="inline"><input type="text" id="cleanFee" data-money="1" value="0" inputmode="numeric" autocomplete="off" aria-label="청소비"><span class="unit">원</span></div>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="cleanClause"><span>계약서에 청소비 부담 특약이 있고 금액도 적혀 있다</span></label>
+        <label class="check"><input type="checkbox" id="cleanProof"><span>집주인이 청소업체 견적서나 영수증을 보여줬다</span></label>
+      </div>
+
+      <div class="card">
+        <h3>관리비·공과금 항목</h3>
+        <div class="field-grid">
+          <div class="field">
+            <label for="mgmtType">관리비 부과 방식</label>
+            <select id="mgmtType">
+              <option value="fixed">정액 (매달 같은 금액)</option>
+              <option value="meter">실비 (검침·사용량)</option>
+              <option value="unknown">모르겠음</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="mgmtFixed">월 정액 관리비</label>
+            <div class="inline"><input type="text" id="mgmtFixed" data-money="1" value="0" inputmode="numeric" autocomplete="off" aria-label="월 정액 관리비"><span class="unit">원</span></div>
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="tvFee" checked><span>관리비에 TV수신료 2,500원이 따로 들어 있다</span></label>
+        <label class="check"><input type="checkbox" id="tvNone"><span>집에 TV 수상기가 없다 (모니터·OTT만 씀)</span></label>
+        <label class="check"><input type="checkbox" id="tileClause"><span>계약서에 「퇴실 시 도배·장판은 임차인 부담」 특약이 있다</span></label>
+        <label class="check"><input type="checkbox" id="arrears"><span>미납 관리비·공과금이 남아 있다</span></label>
+      </div>
+
+      <div class="section-head" style="margin-top:22px"><h2 style="font-size:1.05rem">진단 결과</h2></div>
+      <div class="verdict" id="diag-verdict" aria-live="polite"></div>
+      <div id="finds"></div>
+    </section>
+
+    <!-- =================== 03 문자 =================== -->
+    <section class="panel" id="panel-msg" role="tabpanel" aria-labelledby="tab-msg" tabindex="0" hidden>
+      <div class="section-head">
+        <h2>상황별 대응 문자</h2>
+        <span class="hint">값을 넣으면 아래 문자가 바로 바뀝니다</span>
+      </div>
+      <p class="note">감정적으로 다투지 말고 <b>금액·근거·요청</b>만 정리해 보내는 게 가장 셉니다. 보낸 문자는 증거로 남으니, 계약서 사진과 납부 내역도 함께 보관하세요. 계약서에 특약이 있으면 그 문구가 우선이니 문자에 특약 내용을 한 줄 넣어 두세요.</p>
+
+      <div class="tpl-pick" role="group" aria-label="문자 종류">
+        <button type="button" class="tpl" data-tpl="lta" aria-pressed="true">
+          <span class="tk">01</span><span class="tn">장기수선충당금 반환 요청</span>
+        </button>
+        <button type="button" class="tpl" data-tpl="clean" aria-pressed="false">
+          <span class="tk">02</span><span class="tn">청소비 과다 청구 정중 거절</span>
+        </button>
+        <button type="button" class="tpl" data-tpl="dep" aria-pressed="false">
+          <span class="tk">03</span><span class="tn">원상복구 감가상각 근거 제시</span>
+        </button>
+      </div>
+
+      <div class="card">
+        <h3>문자에 들어갈 정보</h3>
+        <div class="field-grid">
+          <div class="field">
+            <label for="mTo">받는 사람</label>
+            <input type="text" id="mTo" value="집주인님" maxlength="20" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="mMe">나를 가리키는 말</label>
+            <input type="text" id="mMe" value="세입자" maxlength="20" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="mPlace">물건 표시 (동·호수는 가려도 됩니다)</label>
+            <input type="text" id="mPlace" value="○○동 ○○호" maxlength="30" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="mDate">퇴거일 (또는 계약 종료일)</label>
+            <input type="text" id="mDate" value="2026년 ○월 ○일" maxlength="24" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="mDue">회신 기한</label>
+            <input type="text" id="mDue" value="이번 주 금요일까지" maxlength="24" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="mAcct">입금 계좌 (선택)</label>
+            <input type="text" id="mAcct" value="" maxlength="40" autocomplete="off" placeholder="은행 · 계좌번호 · 예금주">
+          </div>
+        </div>
+      </div>
+
+      <div class="letter-bar">
+        <span class="meta" id="letter-meta">장기수선충당금 반환 요청 · 0자</span>
+        <div class="btn-row">
+          <button type="button" class="btn primary" id="copy">문자 복사</button>
+          <button type="button" class="btn ghost sm" id="clear-name">이름·계좌 지우기</button>
+        </div>
+      </div>
+      <textarea id="letter" readonly aria-label="생성된 문자 내용"></textarea>
+      <p class="src" style="margin-top:8px">1·2번 문자는 <b>진단기(02)</b>에 넣은 장기수선충당금·청소비 값이 자동으로 들어갑니다. 3번 문자는 <b>계산기(01)</b>에 넣은 항목별 청구액과 적정 상한을 그대로 정리합니다.</p>
+    </section>
+
+    <section class="disclaimer">
+      <h2>먼저 알아두실 것</h2>
+      <p>이 도구는 <b>일반 정보 제공용 계산기</b>이며 법률 자문이 아닙니다. 실제 부담은 계약서 특약, 입주 당시 상태, 손상의 정도와 원인에 따라 달라지고, 법원·분쟁조정위원회의 판단이 우선합니다. 분쟁이 생기면 <b>주택임대차분쟁조정위원회(대한법률구조공단 132)</b>에 조정을 신청할 수 있고, 조정안이 성립하면 재판상 화해와 같은 효력이 생깁니다. 입력한 값은 서버로 전송되거나 저장되지 않습니다.</p>
+    </section>
+
+    <section class="sources" id="sources">
+      <h2>근거와 출처</h2>
+      <ol>
+        <li>통상의 손모는 특약이 없는 한 임대인 부담 — 서울중앙지방법원 2007. 5. 31. 선고 2005가합100279 판결(임차인이 통상 사용해 생긴 상태 악화·가치 감소의 원상회복비용은 특약이 없으면 임대인 부담).</li>
+        <li>원상복구 의무의 범위는 계약 경위·입주 당시 상태·손상 정도를 종합해 개별 판단 — 대법원 2019. 8. 30. 선고 2017다268142 판결.</li>
+        <li>벽지 내용연수는 일반적으로 10년, 감가상각을 반영해 산정 — 창원지방법원 2019. 5. 16. 선고 2018가단106923 판결.</li>
+        <li>원상복구비 계산식과 항목별 내용연수 — LH 「임대주택 수선비 부담 및 원상복구 기준」 제11조 및 별표4(도배·장판 10년, 가구류 20년, 타일 20년, 창호 25년, 보일러 11.3년, 빌트인 가전 5~7년 등). 공공임대 기준이라 민간 임대차에서는 참고값입니다.</li>
+        <li>장기수선충당금은 소유자가 부담 — 「공동주택관리법」 제30조 제1항. 임차인이 대신 낸 경우 소유자가 반환 — 같은 법 시행령 제31조 제8항, 관리주체의 납부확인서 발급 의무 — 제31조 제9항.</li>
+        <li>장기수선충당금 반환 청구권의 소멸시효 10년 — 「민법」 제162조 제1항.</li>
+        <li>임차인의 원상회복 의무 — 「민법」 제654조가 준용하는 제615조.</li>
+        <li>퇴실 청소비는 특약이 없으면 임대인 부담 — 수원지방법원 2022. 10. 19. 선고 2021나67046 판결. 원룸(전용 18.24㎡) 통상 청소비를 15만 원으로 인정한 사례 — 수원지방법원 2025. 1. 8. 선고 2024가단565083 판결.</li>
+        <li>TV수신료 월 2,500원은 2025년 11월 고지분부터 전기요금과 결합 고지·징수(개정 「방송법」, 2026. 5. 8. 시행령 정비). TV 수상기가 없으면 KBS 수신료 콜센터(1588-1801)나 한국전력(123)에 미보유 신고로 면제받을 수 있습니다.</li>
+        <li>분쟁조정 — 「주택임대차보호법」 제21조, 대한법률구조공단 주택임대차분쟁조정위원회(국번 없이 132).</li>
+      </ol>
+      <p class="fine">법령·판례는 2026년 12월 확인 기준입니다. 개정으로 달라질 수 있고, 조문·판결 원문이 항상 우선합니다. 링크: <a href="https://www.law.go.kr/" target="_blank" rel="noopener noreferrer">국가법령정보센터</a> · <a href="https://www.easylaw.go.kr/" target="_blank" rel="noopener noreferrer">찾기 쉬운 생활법령정보</a> · <a href="https://www.klac.or.kr/" target="_blank" rel="noopener noreferrer">대한법률구조공단</a></p>
+    </section>
+  </div>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="foot-links">
+      <a href="../">머니노트 랩 홈</a>
+      <a href="../solo-afterwork/">혼놀 보드</a>
+      <a href="../solo-meal-plan/">한끼값</a>
+    </div>
+    <p style="margin:0">머니노트 랩 · 설치·회원가입·광고·추적 스크립트 없이 브라우저에서만 동작합니다. 입력값은 어디에도 저장되지 않습니다.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./app.js"></script>
+</body>
+</html>
