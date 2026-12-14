@@ -392,8 +392,11 @@
     if (!c.valid) {
       card.innerHTML = EMPTY_HTML;
       sticky.hidden = true;
+      $("#promoCalc").hidden = true;
       return;
     }
+
+    $("#promoCalc").hidden = false;
 
     const tier = tierOf(c.ratio);
     const hug = hugVerdict(c);
