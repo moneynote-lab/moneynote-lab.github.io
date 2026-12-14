@@ -456,7 +456,7 @@ textarea.field{min-height:150px;resize:vertical}
 /* result */
 .result{
   border:1px solid var(--ink);background:var(--paper-2);
-  padding:clamp(18px,2.4vw,26px);position:sticky;top:78px;
+  padding:clamp(18px,2.4vw,26px);position:sticky;top:78px;scroll-margin-top:14px;
 }
 @media (max-width:900px){.result{position:static}}
 .gauge-wrap{display:flex;align-items:center;gap:18px;margin-bottom:16px}

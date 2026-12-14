@@ -423,6 +423,13 @@
     return { score: Math.max(0, Math.min(100, score)), hits: hits };
   }
 
+  function revealResult() {
+    if (window.innerWidth <= 900) {
+      var r = $('result');
+      r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
   function levelOf(score) {
     if (score >= 70) return { key: 'high', flag: '광고 가능성 높음', color: '#BE3A24', title: '협찬 글의 전형적인 모양입니다', desc: '광고 문구·최상급 표현·구매 링크가 함께 나옵니다. 이 글만 보고 결정하지 마세요.' };
     if (score >= 45) return { key: 'mid', flag: '확인 필요', color: '#8A6A12', title: '협찬 흔적이 여러 개 보입니다', desc: '단점이나 사용 기간 문장이 있는지 다시 읽어보세요. 없다면 광고로 보는 편이 안전합니다.' };
@@ -484,12 +491,13 @@
     var res = analyzeText($('review').value);
     if (!res) { toast('리뷰 글을 15자 이상 붙여넣어 주세요.'); return; }
     renderResult(res);
+    revealResult();
   });
   $('review').addEventListener('input', function () {
     if ($('review').value.trim().length >= 15) renderResult(analyzeText($('review').value));
   });
-  $('sample-ad').addEventListener('click', function () { $('review').value = SAMPLE_AD; renderResult(analyzeText(SAMPLE_AD)); });
-  $('sample-real').addEventListener('click', function () { $('review').value = SAMPLE_REAL; renderResult(analyzeText(SAMPLE_REAL)); });
+  $('sample-ad').addEventListener('click', function () { $('review').value = SAMPLE_AD; renderResult(analyzeText(SAMPLE_AD)); revealResult(); });
+  $('sample-real').addEventListener('click', function () { $('review').value = SAMPLE_REAL; renderResult(analyzeText(SAMPLE_REAL)); revealResult(); });
   $('reset-all').addEventListener('click', function () {
     $('review').value = ''; $('link').value = ''; $('link-note').textContent = '도메인만 보고 어느 플랫폼 리뷰인지 알려드립니다. 본문은 열지 않습니다.';
     checksOn = {};
