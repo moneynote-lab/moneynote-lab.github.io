@@ -190,6 +190,19 @@
   .toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,14px);background:var(--dark);color:#fff;font-size:.85rem;font-weight:700;padding:11px 18px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:80;box-shadow:0 12px 30px -12px rgba(0,0,0,.6)}
   .toast.on{opacity:1;transform:translate(-50%,0)}
 
+  /* ---------- 참고 가이드 CTA ---------- */
+  .guide-cta{
+    display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+    background:#fffaf3;border:1px solid var(--line);border-left:3px solid var(--accent);
+    border-radius:0 14px 14px 0;padding:14px 16px;margin:0 0 18px;
+  }
+  .guide-cta .gc-k{display:flex;align-items:center;gap:8px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);font-weight:800}
+  .guide-cta .gc-tag{font-size:.68rem;letter-spacing:0;text-transform:none;color:var(--ink-3);border:1px solid var(--line-strong);border-radius:999px;padding:1px 8px;font-weight:700}
+  .guide-cta h3{margin:4px 0 3px;font-size:.95rem;font-weight:800;letter-spacing:-.02em}
+  .guide-cta p{margin:0;font-size:.83rem;color:var(--ink-2);max-width:46ch}
+  .guide-cta .btn{flex:0 0 auto}
+  @media (max-width:560px){ .guide-cta{padding:13px 14px} .guide-cta .btn{width:100%;justify-content:center} }
+
   /* ---------- footer blocks ---------- */
   .disclaimer{background:#fbf2f0;border:1px solid #eccfc9;border-radius:var(--radius);padding:16px 18px;margin:8px 0 16px}
   .disclaimer h2{margin:0 0 6px;font-size:.95rem;font-weight:800;color:#8d2b22}
@@ -325,6 +338,14 @@
 
       <div class="verdict" id="calc-verdict" aria-live="polite"></div>
 
+      <aside class="guide-cta">
+        <div class="gc-txt">
+          <span class="gc-k">참고 가이드 <span class="gc-tag">포스타입 · 유료 자료</span></span>
+          <h3>전월세 계약 실전 체크리스트</h3>
+          <p>계약서에서 확인할 조항과 퇴실 정산 때 챙길 항목을 한 문서로 정리해 두었습니다.</p>
+        </div>
+        <a class="btn" href="https://www.postype.com/@jachwi-moneynote/post/23866544" target="_blank" rel="noopener noreferrer">계약서·퇴실 전 체크리스트 전문 보기 <span aria-hidden="true">→</span></a>
+      </aside>
       <div class="card" id="calc-table-card">
         <h3>항목별 산정 내역</h3>
         <div class="tbl-wrap">
@@ -423,6 +444,14 @@
       <div class="section-head" style="margin-top:22px"><h2 style="font-size:1.05rem">진단 결과</h2></div>
       <div class="verdict" id="diag-verdict" aria-live="polite"></div>
       <div id="finds"></div>
+      <aside class="guide-cta">
+        <div class="gc-txt">
+          <span class="gc-k">참고 가이드 <span class="gc-tag">포스타입 · 유료 자료</span></span>
+          <h3>전월세 계약 실전 체크리스트</h3>
+          <p>계약서에서 확인할 조항과 퇴실 정산 때 챙길 항목을 한 문서로 정리해 두었습니다.</p>
+        </div>
+        <a class="btn" href="https://www.postype.com/@jachwi-moneynote/post/23866544" target="_blank" rel="noopener noreferrer">계약서·퇴실 전 체크리스트 전문 보기 <span aria-hidden="true">→</span></a>
+      </aside>
     </section>
 
     <!-- =================== 03 문자 =================== -->
@@ -483,6 +512,14 @@
         </div>
       </div>
       <textarea id="letter" readonly aria-label="생성된 문자 내용"></textarea>
+      <aside class="guide-cta">
+        <div class="gc-txt">
+          <span class="gc-k">참고 가이드 <span class="gc-tag">포스타입 · 유료 자료</span></span>
+          <h3>전월세 계약 실전 체크리스트</h3>
+          <p>계약서에서 확인할 조항과 퇴실 정산 때 챙길 항목을 한 문서로 정리해 두었습니다.</p>
+        </div>
+        <a class="btn" href="https://www.postype.com/@jachwi-moneynote/post/23866544" target="_blank" rel="noopener noreferrer">계약서·퇴실 전 체크리스트 전문 보기 <span aria-hidden="true">→</span></a>
+      </aside>
       <p class="src" style="margin-top:8px">1·2번 문자는 <b>진단기(02)</b>에 넣은 장기수선충당금·청소비 값이 자동으로 들어갑니다. 3번 문자는 <b>계산기(01)</b>에 넣은 항목별 청구액과 적정 상한을 그대로 정리합니다.</p>
     </section>
 
