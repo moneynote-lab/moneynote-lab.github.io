@@ -118,7 +118,8 @@
                 '<option value="normal"' + (it.damage === "normal" ? " selected" : "") + ">통상 마모(생활 흔적)</option>" +
               "</select></div>" +
             '<div class="field"><label for="' + it.uid + '-prior">입주 전 이미 사용한 연수</label>' +
-              '<div class="inline"><input type="number" id="' + it.uid + '-prior" data-field="prior" min="0" max="60" step="1" value="' + (it.prior || "") + '" inputmode="numeric" placeholder="0"><span class="unit">년</span></div></div>' +
+              '<div class="inline"><input type="number" id="' + it.uid + '-prior" data-field="prior" min="0" max="60" step="1" value="' + (it.prior || "") + '" inputmode="numeric" placeholder="0"><span class="unit">년</span></div>' +
+              '<span class="unit">신축·올수리면 0, 기존 사용감이면 대략</span></div>' +
             '<div class="field"><span class="lab">보수 범위</span>' +
               '<label class="check" style="padding:2px 0"><input type="checkbox" data-field="part"' + (it.part ? " checked" : "") + "><span>부분만 보수 (도배·장판은 감가 적용)</span></label></div>" +
           "</div>" +
@@ -266,7 +267,7 @@
     ltaMonthly: $("ltaMonthly"), ltaPaid: $("ltaPaid"), ltaClause: $("ltaClause"),
     cleanFee: $("cleanFee"), cleanClause: $("cleanClause"), cleanProof: $("cleanProof"),
     mgmtType: $("mgmtType"), mgmtFixed: $("mgmtFixed"),
-    tvFee: $("tvFee"), tvNone: $("tvNone"), tileClause: $("tileClause"), arrears: $("arrears")
+    utilShare: $("utilShare"), tvFee: $("tvFee"), tvNone: $("tvNone"), tileClause: $("tileClause"), arrears: $("arrears")
   };
 
   function diagnose() {
@@ -338,6 +339,15 @@
           law: "민법 제105조 · 수원지법 2025. 1. 8. 선고 2024가단565083"
         });
       }
+    }
+
+    /* 공용전기·공용수도 */
+    if (D.utilShare.checked) {
+      finds.push({
+        tone: "mute", title: "공용전기·공용수도 — 항목과 기간을 확인하세요",
+        body: "공용부 전기·수도는 관리비 항목이라 거주 기간분은 임차인이 부담하는 것이 일반적입니다. 다만 ① 퇴거 후 발생한 부과분이 정산에 섞이지 않았는지, ② 세대에서 쓴 전기·수도까지 공용으로 중복 부과되지 않았는지 확인하세요. 고지서의 항목별 금액을 요구하면 바로 대조됩니다.",
+        law: "공동주택관리법 시행령 제23조(관리비 비목·명세 공개) · 민법 제741조"
+      });
     }
 
     /* TV 수신료 */
