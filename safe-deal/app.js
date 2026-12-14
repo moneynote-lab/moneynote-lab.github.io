@@ -369,8 +369,8 @@
     if (tier === "warn") {
       return "시세가 조금만 떨어지거나 경매 낙찰가가 낮으면 일부를 못 받을 수 있습니다. 보증보험 가입과 특약이 필요합니다.";
     }
-    if (ratio > 100) {
-      return "빚과 보증금이 시세를 넘습니다. 경매로 넘어가면 보증금 전액을 돌려받기 어려운 깡통전세 구간입니다.";
+    if (ratio >= 100) {
+      return "빚과 보증금의 합이 시세에 닿거나 넘었습니다. 경매로 넘어가면 보증금 전액을 돌려받기 어려운 깡통전세 구간입니다.";
     }
     return "보증금과 선순위 빚이 시세의 80%를 넘습니다. 손실 가능성이 커서 보증보험과 특약 없이는 진행하지 마세요.";
   }
@@ -453,9 +453,9 @@
     html += '<p class="hug-note">' + hugNote(c, hug) + "</p>";
     html += "</div>";
 
-    if (c.ratio > 100) {
+    if (c.ratio >= 100) {
       html += alertBox("danger", "깡통전세 위험 구간",
-        "빚과 보증금의 합이 시세를 넘었습니다. 경매로 넘어가면 보증금 전액을 돌려받기 어렵습니다. 계약을 다시 검토하세요.");
+        "빚과 보증금의 합이 시세에 닿거나 넘었습니다. 경매로 넘어가면 보증금 전액을 돌려받기 어렵습니다. 계약을 다시 검토하세요.");
     } else if (tier === "danger") {
       html += alertBox("warn", "보증금 손실 가능성",
         "시세가 10~20%만 떨어져도 보증금이 위험해집니다. 보증보험 가입과 3단계 특약을 반드시 챙기세요.");
@@ -473,7 +473,7 @@
     sticky.hidden = false;
     $("#stickyDot").setAttribute("data-tier", tier);
     $("#stickyRatio").textContent = pct(c.ratio);
-    $("#stickyTier").textContent = TIER_LABEL[tier] + (c.ratio > 100 ? " · 깡통전세" : "");
+    $("#stickyTier").textContent = TIER_LABEL[tier] + (c.ratio >= 100 ? " · 깡통전세" : "");
   }
 
   function metric(label, value, sub) {
