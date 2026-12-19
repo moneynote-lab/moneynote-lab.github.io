@@ -20,7 +20,7 @@
   /* ── 1. GA4 측정 ID ────────────────────────────────────────────────────
      예: var GA4_ID = 'G-AB12CD34EF';
      비어 있으면 아무것도 전송하지 않습니다. */
-  var GA4_ID = '';
+  var GA4_ID = 'G-2MF4Q2WJ33';
   if (!GA4_ID && typeof window.MN_GA4_ID === 'string') GA4_ID = window.MN_GA4_ID.trim();
 
   var STORAGE_KEY = 'mn_origin_utm_v1';
