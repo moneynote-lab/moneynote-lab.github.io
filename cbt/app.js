@@ -1,6 +1,7 @@
-/* 머니노트 랩 · 기출 CBT — app.js (3개년 37·36·35회 확장)
+/* 머니노트 랩 · 기출 CBT — app.js (3개년 37·36·35회 확장 + 공인중개사 2차 3개년)
  * 정적 SPA (바닐라 JS). 서버 없음. 응시기록·오답노트는 localStorage.
- * 37회 데이터는 data.js(즉시 로드), 36·35회는 data-36.js / data-35.js 를 필요할 때 지연 로드.
+ * 공인중개사 1차·감정평가사 1차 37회 데이터는 data.js(즉시 로드), 36·35회는 data-36.js / data-35.js,
+ * 공인중개사 2차 37·36·35회는 data-r2-37.js / data-r2-36.js / data-r2-35.js 를 필요할 때 지연 로드.
  */
 (function () {
   'use strict';
@@ -13,9 +14,9 @@
 
   /* ---------- round / kind registry ---------- */
   var ROUNDS = [
-    { no: 37, label: '2026년 제37회', short: '2026 제37회', file: null, varName: 'CBT_DATA' },
-    { no: 36, label: '2025년 제36회', short: '2025 제36회', file: 'data-36.js', varName: 'CBT_DATA_36' },
-    { no: 35, label: '2024년 제35회', short: '2024 제35회', file: 'data-35.js', varName: 'CBT_DATA_35' }
+    { no: 37, label: '2026년 제37회', short: '2026 제37회', file: null, varName: 'CBT_DATA', r2File: 'data-r2-37.js', r2Var: 'CBT_DATA_R2_37' },
+    { no: 36, label: '2025년 제36회', short: '2025 제36회', file: 'data-36.js', varName: 'CBT_DATA_36', r2File: 'data-r2-36.js', r2Var: 'CBT_DATA_R2_36' },
+    { no: 35, label: '2024년 제35회', short: '2024 제35회', file: 'data-35.js', varName: 'CBT_DATA_35', r2File: 'data-r2-35.js', r2Var: 'CBT_DATA_R2_35' }
   ];
   var ROUND_BY_NO = {};
   ROUNDS.forEach(function (r) { ROUND_BY_NO[r.no] = r; });
@@ -28,6 +29,18 @@
         { id: 're2', name: '민법 및 민사특별법', range: [41, 80] }
       ],
       sessions: null
+    },
+    realtor2: {
+      id: 'realtor2', name: '공인중개사 2차', minutes: 150, passRule: '매 과목 40점 이상 · 전 과목 평균 60점 이상',
+      subjects: [
+        { id: 'r2a', name: '공인중개사법령 및 중개실무', session: 1, start: 1 },
+        { id: 'r2b', name: '부동산공법', session: 1, start: 41 },
+        { id: 'r2c', name: '부동산공시법령 및 부동산세법', session: 2, start: 81 }
+      ],
+      sessions: [
+        { id: 1, name: '1교시', minutes: 100, subjects: ['공인중개사법령 및 중개실무', '부동산공법'], noRange: [1, 80] },
+        { id: 2, name: '2교시', minutes: 50, subjects: ['부동산공시법령 및 부동산세법'], noRange: [81, 120] }
+      ]
     },
     appraiser: {
       id: 'appraiser', name: '감정평가사 1차', minutes: 200, passRule: '매 과목 40점 이상 · 전 과목 평균 60점 이상',
@@ -49,14 +62,17 @@
   var EXAMS = (window.CBT_DATA && window.CBT_DATA.exams) ? window.CBT_DATA.exams : {};
   var LOADED = { 37: !!(window.CBT_DATA && window.CBT_DATA.exams), 36: false, 35: false };
   var LOADING = {};
+  var LOADED_R2 = { 37: false, 36: false, 35: false };
+  var LOADING_R2 = {};
 
   function parseExamId(id) {
-    var m = /^(realtor|appraiser)(37|36|35)$/.exec(id || '');
+    var m = /^(realtor2|realtor|appraiser)_?(37|36|35)$/.exec(id || '');
     return m ? { kind: m[1], no: Number(m[2]) } : null;
   }
-  function examIdOf(kind, no) { return kind + no; }
+  function examIdOf(kind, no) { return kind === 'realtor2' ? 'realtor2_' + no : kind + no; }
   function kindFromId(id) {
     if (!id) return null;
+    if (id.indexOf('realtor2') === 0) return 'realtor2';
     if (id.indexOf('realtor') === 0) return 'realtor';
     if (id.indexOf('appraiser') === 0) return 'appraiser';
     return null;
@@ -109,8 +125,36 @@
     });
     return LOADING[no];
   }
-  function ensureExam(id) { var p = parseExamId(id); return p ? loadRound(p.no) : Promise.resolve(); }
-  function ensureAll() { return Promise.all([loadRound(36), loadRound(35)]); }
+  function loadR2Round(no) {
+    if (LOADED_R2[no]) return Promise.resolve();
+    if (LOADING_R2[no]) return LOADING_R2[no];
+    var r = ROUND_BY_NO[no];
+    if (!r || !r.r2File) return Promise.resolve();
+    LOADING_R2[no] = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = r.r2File; s.async = true;
+      s.onload = function () {
+        var d = window[r.r2Var];
+        if (d && d.exams) {
+          Object.keys(d.exams).forEach(function (id) { EXAMS[id] = d.exams[id]; });
+          LOADED_R2[no] = true;
+          resolve();
+        } else {
+          LOADING_R2[no] = null;
+          reject(new Error('empty data'));
+        }
+      };
+      s.onerror = function () { LOADING_R2[no] = null; reject(new Error('load fail')); };
+      document.head.appendChild(s);
+    });
+    return LOADING_R2[no];
+  }
+  function ensureExam(id) {
+    var p = parseExamId(id);
+    if (!p) return Promise.resolve();
+    return p.kind === 'realtor2' ? loadR2Round(p.no) : loadRound(p.no);
+  }
+  function ensureAll() { return Promise.all([loadRound(36), loadRound(35), loadR2Round(37), loadR2Round(36), loadR2Round(35)]); }
   function ensureFail(e) { showToast('회차 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
 
   /* ---------- storage helpers ---------- */
@@ -128,8 +172,9 @@
   function getPref() {
     var p = loadJSON(LS_PREF, { removeOnCorrect: true });
     if (typeof p.removeOnCorrect !== 'boolean') p.removeOnCorrect = true;
-    if (!p.rounds || typeof p.rounds !== 'object') p.rounds = { realtor: '37', appraiser: '37' };
+    if (!p.rounds || typeof p.rounds !== 'object') p.rounds = { realtor: '37', realtor2: '37', appraiser: '37' };
     if (!p.rounds.realtor) p.rounds.realtor = '37';
+    if (!p.rounds.realtor2) p.rounds.realtor2 = '37';
     if (!p.rounds.appraiser) p.rounds.appraiser = '37';
     return p;
   }
@@ -243,6 +288,21 @@
         base: 'https://www.postype.com/@examnote-archive/post/23869281'
       }
     },
+    realtor2: {
+      label: '공인중개사 2차',
+      kmong: {
+        id: '917459',
+        title: '공인중개사 전과목 요약 47쪽 + D30 암기팩',
+        sub: '전자책·템플릿 17,000원 · 크몽',
+        base: 'https://kmong.com/gig/917459'
+      },
+      postype: {
+        id: '23869281',
+        title: '공인중개사 전과목 핵심 요약 1·2차 합본 (47쪽)',
+        sub: '포스타입 3,000P · 시험노트 아카이브',
+        base: 'https://www.postype.com/@examnote-archive/post/23869281'
+      }
+    },
     appraiser: {
       label: '감정평가사 1차',
       kmong: {
@@ -263,6 +323,7 @@
     if (!id) return 'realtor3y';
     if (parseExamId(id)) return id;
     var k = kindFromId(id);
+    if (k === 'realtor2') return 'realtor2_3y';
     return (k || 'realtor') + '3y';
   }
   function ctaBox(campaignId, placement, compact) {
@@ -297,9 +358,9 @@
     session: null,
     toast: null,
     toastTimer: null,
-    round: { realtor: '37', appraiser: '37' }
+    round: { realtor: '37', realtor2: '37', appraiser: '37' }
   };
-  try { var _p0 = getPref(); S.round.realtor = _p0.rounds.realtor || '37'; S.round.appraiser = _p0.rounds.appraiser || '37'; } catch (e) {}
+  try { var _p0 = getPref(); S.round.realtor = _p0.rounds.realtor || '37'; S.round.realtor2 = _p0.rounds.realtor2 || '37'; S.round.appraiser = _p0.rounds.appraiser || '37'; } catch (e) {}
 
   function showToast(msg) {
     var old = document.getElementById('cbtToast');
@@ -349,7 +410,7 @@
   }
   function wrongCountForKind(kind) {
     var w = getWrong();
-    return Object.keys(w).filter(function (k) { return (w[k].examId || '').indexOf(kind) === 0; }).length;
+    return Object.keys(w).filter(function (k) { return kindFromId(w[k].examId) === kind; }).length;
   }
   function attemptRoundLabel(a) {
     if (a.round) return a.round;
@@ -369,11 +430,29 @@
       '</div>';
   }
 
+  var HOME_INFO = {
+    realtor: {
+      cls: '',
+      desc: function (round) { return '부동산학개론 40문항 + 민법 및 민사특별법 40문항. ' + round + ' 1차 1교시(A형) 문제지와 최종정답 그대로.'; },
+      meta: '<li>80문항</li><li>100분</li><li>2과목</li><li>과목별 40점 · 평균 60점</li>'
+    },
+    realtor2: {
+      cls: 'realtor2',
+      desc: function (round) { return '공인중개사법령 및 중개실무 40 + 부동산공법 40(1교시 80문항·100분) + 부동산공시법령 및 부동산세법 40(2교시 40문항·50분). ' + round + ' 2차(A형) 문제지와 최종정답 그대로.'; },
+      meta: '<li>120문항</li><li>1교시 100분 · 2교시 50분</li><li>3과목</li><li>과목별 40점 · 평균 60점</li>'
+    },
+    appraiser: {
+      cls: 'appraiser',
+      desc: function (round) { return '민법·경제학원론·부동산학원론(1교시 120문항·120분) + 감정평가관계법규·회계학(2교시 80문항·80분). ' + round + ' 1차(A형) 문제지와 최종정답 그대로.'; },
+      meta: '<li>200문항</li><li>1교시 120분 · 2교시 80분</li><li>5과목</li><li>과목별 40점 · 평균 60점</li>'
+    }
+  };
+
   function homeExamCard(kind) {
-    var meta0 = examMeta(examIdOf(kind, 37));
     var roundNo = String(S.round[kind] || '37');
     var examId = examIdOf(kind, roundNo);
     var meta = examMeta(examId);
+    var info = HOME_INFO[kind] || HOME_INFO.realtor;
     var la = latestAttemptForKind(kind);
     var wc = wrongCountForKind(kind);
     var recent = la
@@ -382,13 +461,9 @@
         (la.passed === true ? '<span class="pass">합격 기준 충족</span>' : (la.passed === false ? '<span class="fail">불합격 기준</span>' : '<span>연습 결과</span>')) +
         '</p>'
       : '<p class="recent"><span class="none">아직 응시 기록이 없습니다 · 첫 모의고사를 시작해 보세요</span></p>';
-    var desc = kind === 'realtor'
-      ? '부동산학개론 40문항 + 민법 및 민사특별법 40문항. ' + meta.round + ' 1차 1교시(A형) 문제지와 최종정답 그대로.'
-      : '민법·경제학원론·부동산학원론(1교시 120문항·120분) + 감정평가관계법규·회계학(2교시 80문항·80분). ' + meta.round + ' 1차(A형) 문제지와 최종정답 그대로.';
-    var metaList = kind === 'realtor'
-      ? '<li>80문항</li><li>100분</li><li>2과목</li><li>과목별 40점 · 평균 60점</li>'
-      : '<li>200문항</li><li>1교시 120분 · 2교시 80분</li><li>5과목</li><li>과목별 40점 · 평균 60점</li>';
-    return '<article class="exam-card ' + (kind === 'appraiser' ? 'appraiser' : '') + '" data-kind="' + kind + '">' +
+    var desc = info.desc(meta.round);
+    var metaList = info.meta;
+    return '<article class="exam-card ' + info.cls + '" data-kind="' + kind + '">' +
       '<h2>' + esc(meta.name) + ' <small>' + esc(meta.round) + ' · A형</small></h2>' +
       roundTabsHtml(kind, roundNo, 'set-round') +
       '<ul class="exam-meta">' + metaList + '</ul>' +
@@ -406,6 +481,9 @@
     var rsub = KINDS.realtor.subjects.map(function (s) {
       return '<button class="btn small" data-action="start-practice3y" data-kind="realtor" data-subject="' + esc(s.name) + '">' + esc(s.name) + ' 3개년 연습 (120문항)</button>';
     }).join('');
+    var r2sub = KINDS.realtor2.subjects.map(function (s) {
+      return '<button class="btn small" data-action="start-practice3y" data-kind="realtor2" data-subject="' + esc(s.name) + '">' + esc(s.name) + ' 3개년 연습 (120문항)</button>';
+    }).join('');
     var asub = KINDS.appraiser.subjects.map(function (s) {
       return '<button class="btn small" data-action="start-practice3y" data-kind="appraiser" data-subject="' + esc(s.name) + '">' + esc(s.name) + ' 3개년 연습 (120문항)</button>';
     }).join('');
@@ -418,6 +496,10 @@
           '<button class="btn primary" data-action="start-mixed" data-kind="realtor">3개년 랜덤 모의고사 · 80문항 · 100분</button>' +
           '<div class="mix-subjects">' + rsub + '</div>' +
         '</div>' +
+        '<div class="mix-col"><h3>공인중개사 2차</h3>' +
+          '<button class="btn primary" data-action="start-mixed" data-kind="realtor2">3개년 랜덤 모의고사 · 120문항 · 150분</button>' +
+          '<div class="mix-subjects">' + r2sub + '</div>' +
+        '</div>' +
         '<div class="mix-col"><h3>감정평가사 1차</h3>' +
           '<button class="btn primary" data-action="start-mixed" data-kind="appraiser">3개년 랜덤 모의고사 · 200문항 · 200분</button>' +
           '<div class="mix-subjects">' + asub + '</div>' +
@@ -429,13 +511,13 @@
   function homeHtml() {
     var w = getWrong();
     var totalWrong = Object.keys(w).length;
-    var cards = ['realtor', 'appraiser'].map(homeExamCard).join('');
+    var cards = ['realtor', 'realtor2', 'appraiser'].map(homeExamCard).join('');
 
     return '<section class="hero">' +
       '<span class="eyebrow">무료 기출 CBT · 3개년(2024~2026) 공식 기출</span>' +
-      '<h1>공인중개사·감정평가사 1차 기출을<br>실전처럼 풀고, 과락까지 바로 확인</h1>' +
-      '<p>한국산업인력공단 Q-Net에 공개된 <strong>2026년 제37회 · 2025년 제36회 · 2024년 제35회</strong> 공인중개사 1차·감정평가사 1차 기출문제와 최종정답을 그대로 옮겼습니다. 회차를 골라 실전 타이머, OMR 번호 이동, 미풀이 표시, 과목별 40점 과락·평균 60점 판정, 오답노트까지 모두 브라우저에서 무료로.</p>' +
-      '<div class="hero-points"><span>3개년 840문항</span><span>회원가입·로그인 없음</span><span>서버 저장 없음 (기록은 내 브라우저에만)</span><span>광고 없음</span><span>해설 없는 공식 정답 기준</span></div>' +
+      '<h1>공인중개사 1·2차·감정평가사 1차 기출을<br>실전처럼 풀고, 과락까지 바로 확인</h1>' +
+      '<p>한국산업인력공단 Q-Net에 공개된 <strong>2026년 제37회 · 2025년 제36회 · 2024년 제35회</strong> 공인중개사 1차·2차·감정평가사 1차 기출문제와 최종정답을 그대로 옮겼습니다. 회차를 골라 실전 타이머, OMR 번호 이동, 미풀이 표시, 과목별 40점 과락·평균 60점 판정, 오답노트까지 모두 브라우저에서 무료로.</p>' +
+      '<div class="hero-points"><span>3개년 1,200문항</span><span>회원가입·로그인 없음</span><span>서버 저장 없음 (기록은 내 브라우저에만)</span><span>광고 없음</span><span>해설 없는 공식 정답 기준</span></div>' +
     '</section>' +
     '<div class="exam-grid">' + cards + '</div>' +
     mixHtml() +
@@ -443,8 +525,9 @@
       '<h3>채점 방식 안내</h3>' +
       '<ul>' +
         '<li><strong>합격 기준</strong> — 매 과목 100점 만점에 과목별 40점 이상, 전 과목 평균 60점 이상(공식 기준과 동일). 한 과목이라도 40점 미만이면 평균과 무관하게 불합격입니다.</li>' +
+        '<li><strong>공인중개사 2차</strong> — 1교시(공인중개사법령 및 중개실무 40 + 부동산공법 40, 100분)와 2교시(부동산공시법령 및 부동산세법 40, 50분)로 진행합니다. 1교시·2교시만 따로 응시하면 그 교시 과목 평균으로 미리 봅니다. 교시별 응시도 합격 기준은 과목별 40점 이상입니다.</li>' +
         '<li><strong>감정평가사 1차</strong> — 공식 시험은 5과목 전체 평균으로 판정합니다. 1교시·2교시만 따로 응시하면 그 교시 과목 평균으로 미리 봅니다.</li>' +
-        '<li><strong>복수정답·전원정답</strong> — 공식 최종정답표에서 복수정답·전원정답으로 처리된 문항은 그대로 반영하고 문항에 배지를 표시합니다. (36회 감정평가사 경제학원론 50·69번 = 전원정답, 부동산학원론 82·83번 = 복수정답 / 35회 공인중개사 민법 67번 · 감정평가사 회계학 61·69번 = 전원정답 / 37회 감정평가사 경제학원론 52번 = 전원정답)</li>' +
+        '<li><strong>복수정답·전원정답</strong> — 공식 최종정답표에서 복수정답·전원정답으로 처리된 문항은 그대로 반영하고 문항에 배지를 표시합니다. (36회 감정평가사 경제학원론 50·69번 = 전원정답, 부동산학원론 82·83번 = 복수정답 / 35회 공인중개사 민법 67번 · 감정평가사 회계학 61·69번 = 전원정답 / 37회 감정평가사 경제학원론 52번 = 전원정답 / 공인중개사 2차 3개년은 공식 정답표상 복수·전원정답 없음)</li>' +
         '<li><strong>오답노트</strong> — 틀린 문항은 이 브라우저에 자동 저장됩니다. 회차·과목·번호(예: 36회 42번)로 표시되며, 틀린 문제만 다시 풀고 맞히면 오답노트에서 제거할 수 있습니다.</li>' +
         '<li><strong>회차 선택</strong> — 시험 카드 위의 회차 버튼(2026 제37회 · 2025 제36회 · 2024 제35회)으로 회차를 바꿔 실전 모의고사·과목별 연습을 시작합니다. 회차별 데이터는 필요할 때만 불러옵니다.</li>' +
       '</ul>' +
@@ -461,7 +544,7 @@
     var kind = meta.kind;
     var html = '<a class="back-link" href="#/">← 홈으로</a>' +
       '<div class="page-head"><div><h1>' + esc(meta.name) + ' <span class="small-note">' + esc(meta.round) + ' · A형</span></h1>' +
-      '<p>' + (kind === 'realtor' ? '80문항 · 100분 · 부동산학개론 40 + 민법 및 민사특별법 40' : '200문항 · 1교시 120분(120문항) + 2교시 80분(80문항) · 5과목') + ' · ' + esc(meta.passRule) + '</p></div></div>' +
+      '<p>' + (kind === 'realtor' ? '80문항 · 100분 · 부동산학개론 40 + 민법 및 민사특별법 40' : (kind === 'realtor2' ? '120문항 · 1교시 100분(80문항) + 2교시 50분(40문항) · 3과목' : '200문항 · 1교시 120분(120문항) + 2교시 80분(80문항) · 5과목')) + ' · ' + esc(meta.passRule) + '</p></div></div>' +
       '<div class="chooser-rounds"><span class="small-note">회차 변경</span>' +
       ROUNDS.map(function (r) {
         var on = r.no === meta.roundNo;
@@ -474,6 +557,19 @@
         '<span class="tagline">FULL MOCK EXAM · ' + esc(meta.roundShort) + '</span><strong>1차 실전 모의고사 · 80문항</strong>' +
         '<span>제한시간 100분 · 부동산학개론 40 + 민법 및 민사특별법 40</span>' +
         '<span>제출 시 과목별 점수·과락·평균 60점 합격 여부를 자동 판정합니다.</span></button>';
+    } else if (kind === 'realtor2') {
+      html += '<button class="pick-card" data-action="start-exam" data-exam="' + examId + '" data-session="1">' +
+        '<span class="tagline">1교시 · 80문항 · 100분 · ' + esc(meta.roundShort) + '</span><strong>1교시 실전 모의고사 · 80문항</strong>' +
+        '<span>공인중개사법령 및 중개실무 40 + 부동산공법 40</span>' +
+        '<span>제한시간 100분 · 제출 시 과목별 점수·과락·교시 평균 60점 기준을 자동 판정합니다.</span></button>';
+      html += '<button class="pick-card" data-action="start-exam" data-exam="' + examId + '" data-session="2">' +
+        '<span class="tagline">2교시 · 40문항 · 50분 · ' + esc(meta.roundShort) + '</span><strong>2교시 실전 모의고사 · 40문항</strong>' +
+        '<span>부동산공시법령 및 부동산세법 40</span>' +
+        '<span>제한시간 50분 · 제출 시 과락과 교시 평균을 자동 판정합니다.</span></button>';
+      html += '<button class="pick-card" data-action="start-exam" data-exam="' + examId + '" data-session="full">' +
+        '<span class="tagline">FULL MOCK EXAM · 120문항 · 150분 · ' + esc(meta.roundShort) + '</span><strong>전체 실전 모의고사 · 120문항</strong>' +
+        '<span>1교시 80문항 + 2교시 40문항을 한 번에 · 3과목 평균 60점 기준</span>' +
+        '<span>과목별 40점 과락과 3과목 전체 평균 60점으로 합격 여부를 판정합니다.</span></button>';
     } else {
       meta.sessions.forEach(function (s, i) {
         var m = { name: meta.name + ' ' + s.name + ' 실전 모의고사' };
@@ -621,6 +717,14 @@
           var q = ex.questions.filter(function (x) { return x.number === n; })[0];
           if (q) items.push(makeItem(id, q));
         }
+      } else if (kind === 'realtor2') {
+        for (var n2 = 1; n2 <= 120; n2++) {
+          var no2 = rounds[Math.floor(Math.random() * rounds.length)];
+          var id2 = examIdOf('realtor2', no2);
+          var ex2 = EXAMS[id2];
+          var q2 = ex2.questions.filter(function (x) { return x.number === n2; })[0];
+          if (q2) items.push(makeItem(id2, q2));
+        }
       } else {
         KINDS.appraiser.subjects.forEach(function (s) {
           for (var i = 0; i < 40; i++) {
@@ -666,7 +770,7 @@
         var w = wrong[k];
         if (filter.onlyQid) return k === filter.onlyQid;
         if (filter.examId) return w.examId === filter.examId;
-        if (filter.kind) return (w.examId || '').indexOf(filter.kind) === 0;
+        if (filter.kind) return kindFromId(w.examId) === filter.kind;
         return true;
       });
       keys.sort(function (a, b) { return (wrong[a].addedAt || 0) - (wrong[b].addedAt || 0); });
@@ -1098,6 +1202,7 @@
           }).join('') +
         '</div>' +
         (isExam && sess.kind === 'appraiser' && sess.sessionId !== 'full' && sess.examId !== 'appraiser-mix' ? '<p class="small-note mt-8">※ 교시별 응시는 해당 교시 과목 평균으로 판정했습니다. 공식 시험은 5과목 전체 평균 60점 기준입니다.</p>' : '') +
+        (isExam && sess.kind === 'realtor2' && sess.sessionId !== 'full' && sess.examId !== 'realtor2-mix' ? '<p class="small-note mt-8">※ 교시별 응시는 해당 교시 과목 평균으로 판정했습니다. 공식 시험은 3과목 전체 평균 60점 기준입니다.</p>' : '') +
         '<div class="result-actions">' +
           '<button class="btn primary" data-action="retry-wrong-session">오답 다시 풀기</button>' +
           (resultExamId ? '<button class="btn" data-action="open-exam" data-exam="' + esc(resultExamId) + '">다른 모의고사</button>' : '') +
@@ -1179,7 +1284,7 @@
   /* =========================================================
      WRONG NOTE VIEW
      ========================================================= */
-  var EXAM_GROUP_ORDER = ['realtor37', 'realtor36', 'realtor35', 'appraiser37', 'appraiser36', 'appraiser35'];
+  var EXAM_GROUP_ORDER = ['realtor37', 'realtor36', 'realtor35', 'realtor2_37', 'realtor2_36', 'realtor2_35', 'appraiser37', 'appraiser36', 'appraiser35'];
 
   function wrongHtml() {
     var wrong = getWrong();
@@ -1199,7 +1304,7 @@
       return h;
     }
 
-    if (!(LOADED[36] && LOADED[35])) {
+    if (!(LOADED[36] && LOADED[35] && LOADED_R2[37] && LOADED_R2[36] && LOADED_R2[35])) {
       h += '<div class="wrong-empty" style="margin-top:16px"><strong>오답노트를 불러오는 중입니다…</strong>3개년 회차 데이터를 준비하고 있습니다.</div>';
       return h;
     }
@@ -1229,7 +1334,7 @@
       });
       h += '</section>';
     });
-    h += '<div class="mt-16">' + ctaBox('realtor3y', 'wrongnote', true) + ctaBox('appraiser3y', 'wrongnote', true) + '</div>';
+    h += '<div class="mt-16">' + ctaBox('realtor3y', 'wrongnote', true) + ctaBox('realtor2_3y', 'wrongnote', true) + ctaBox('appraiser3y', 'wrongnote', true) + '</div>';
     return h;
   }
 
