@@ -1,0 +1,1008 @@
+/* 머니노트 랩 · 기출 CBT — app.js
+ * 정적 SPA (바닐라 JS). 서버 없음. 응시기록·오답노트는 localStorage.
+ */
+(function () {
+  'use strict';
+
+  var DATA = window.CBT_DATA;
+  var EXAMS = DATA.exams;
+  var MARK = ['①', '②', '③', '④', '⑤'];
+
+  var LS_ATTEMPTS = 'mn_cbt_attempts_v1';
+  var LS_WRONG = 'mn_cbt_wrong_v1';
+  var LS_PREF = 'mn_cbt_pref_v1';
+
+  /* ---------- storage helpers ---------- */
+  function loadJSON(key, fallback) {
+    try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; }
+    catch (e) { return fallback; }
+  }
+  function saveJSON(key, val) {
+    try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
+  }
+  function getAttempts() { var a = loadJSON(LS_ATTEMPTS, []); return Array.isArray(a) ? a : []; }
+  function saveAttempts(a) { saveJSON(LS_ATTEMPTS, a.slice(0, 40)); }
+  function getWrong() { var w = loadJSON(LS_WRONG, {}); return (w && typeof w === 'object') ? w : {}; }
+  function saveWrong(w) { saveJSON(LS_WRONG, w); updateWrongBadge(); }
+  function getPref() { var p = loadJSON(LS_PREF, { removeOnCorrect: true }); if (typeof p.removeOnCorrect !== 'boolean') p.removeOnCorrect = true; return p; }
+  function savePref(p) { saveJSON(LS_PREF, p); }
+
+  function updateWrongBadge() {
+    var n = Object.keys(getWrong()).length;
+    var el = document.getElementById('topWrongCount');
+    if (el) { el.textContent = String(n); el.classList.toggle('zero', n === 0); }
+  }
+
+  /* ---------- small utilities ---------- */
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function fmtDate(iso) {
+    try {
+      var d = new Date(iso);
+      var p = function (n) { return (n < 10 ? '0' : '') + n; };
+      return d.getFullYear() + '.' + p(d.getMonth() + 1) + '.' + p(d.getDate()) + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+    } catch (e) { return ''; }
+  }
+  function fmtMMSS(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    var m = Math.floor(sec / 60), s = sec % 60;
+    return (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+  }
+  function qid(examId, q) { return examId + ':' + q.no; }
+  function getExam(id) { return EXAMS[id]; }
+  function hrefFor(hash) { return hash; }
+
+  function questionsFor(examId) { return getExam(examId).questions; }
+  function sessionQuestions(examId, sessionId) {
+    var ex = getExam(examId);
+    if (sessionId == null || sessionId === 'full') return ex.questions.slice();
+    var s = ex.sessions && ex.sessions.filter(function (x) { return String(x.id) === String(sessionId); })[0];
+    if (!s) return ex.questions.slice();
+    return ex.questions.filter(function (q) { return q.session === s.id; });
+  }
+  function sessionMeta(examId, sessionId) {
+    var ex = getExam(examId);
+    if (sessionId == null || sessionId === 'full' || !ex.sessions) {
+      return { id: 'full', name: ex.sessions ? '전체 실전 모의고사' : ex.name + ' 실전 모의고사', minutes: ex.minutes, subjects: ex.subjects.map(function (s) { return s.name; }) };
+    }
+    var s = ex.sessions.filter(function (x) { return String(x.id) === String(sessionId); })[0];
+    return { id: s.id, name: ex.name + ' ' + s.name + ' 실전 모의고사', minutes: s.minutes, subjects: s.subjects.slice() };
+  }
+  function subjectOf(examId, q) {
+    var ex = getExam(examId);
+    // appraiser: same subject name appears in both sessions? no (unique)
+    return q.subject;
+  }
+  function isCorrect(q, ans) {
+    if (ans == null) return false;
+    if (q.special === '전원정답') return q.answer.indexOf(ans) !== -1 || q.answer.length === 5;
+    return q.answer.indexOf(ans) !== -1;
+  }
+  function answerLabel(q) {
+    if (q.answer.length === 1) return MARK[q.answer[0] - 1];
+    if (q.special === '전원정답') return '전원정답(①~⑤ 모두 정답 인정)';
+    return q.answer.map(function (a) { return MARK[a - 1]; }).join(', ');
+  }
+  function subjectNamesIn(questions) {
+    var names = [];
+    questions.forEach(function (q) { if (names.indexOf(q.subject) === -1) names.push(q.subject); });
+    return names;
+  }
+
+  /* ---------- analytics ---------- */
+  function track(name, params) {
+    if (typeof window.gtag === 'function') {
+      try { window.gtag('event', name, params || {}); } catch (e) {}
+    }
+  }
+  function trackPage(title, path) {
+    if (typeof window.gtag === 'function') {
+      try { window.gtag('event', 'page_view', { page_title: title, page_path: path }); } catch (e) {}
+    }
+  }
+
+  /* ---------- up-sell CTA ---------- */
+  var UTM_BASE = 'utm_source=moneynote-lab&utm_medium=cbt&utm_campaign=';
+  var PRODUCTS = {
+    realtor37: {
+      label: '공인중개사 1차',
+      kmong: {
+        title: '공인중개사 전과목 요약 47쪽 + D30 암기팩',
+        sub: '전자책·템플릿 17,000원 · 크몽',
+        base: 'https://kmong.com/gig/917459'
+      },
+      postype: {
+        title: '공인중개사 전과목 핵심 요약 1·2차 합본 (47쪽)',
+        sub: '포스타입 3,000P · 시험노트 아카이브',
+        base: 'https://www.postype.com/@examnote-archive/post/23869281'
+      }
+    },
+    appraiser37: {
+      label: '감정평가사 1차',
+      kmong: {
+        title: '감정평가 3방식 핵심 공식 PDF 15쪽 + 엑셀 계산기 5시트',
+        sub: '전자책·템플릿 9,000원 · 크몽',
+        base: 'https://kmong.com/gig/917307'
+      },
+      postype: {
+        title: '감정평가 3방식 핵심 요약집 (15쪽 · 예제 9건)',
+        sub: '포스타입 1,500P · 시험노트 아카이브',
+        base: 'https://www.postype.com/@examnote-archive/post/23868961'
+      }
+    }
+  };
+  function ctaUrl(examId, kind, placement) {
+    var p = PRODUCTS[examId][kind];
+    return p.base + '?' + UTM_BASE + encodeURIComponent(examId + '_' + placement);
+  }
+  function ctaBox(examId, placement, compact) {
+    if (!PRODUCTS[examId]) return '';
+    var p = PRODUCTS[examId];
+    var km = ctaUrl(examId, 'kmong', placement);
+    var po = ctaUrl(examId, 'postype', placement);
+    if (compact) {
+      return '<div class="cta-compact">' +
+        '<strong>같은 과목 정리본</strong>' +
+        '<a href="' + esc(km) + '" target="_blank" rel="noopener" data-mn-cta="true" data-dest-type="outbound" data-tool="exam_cbt" data-item-id="kmong_' + (examId === 'appraiser37' ? '917307' : '917459') + '" data-cta-tier="secondary">' + esc(p.kmong.title.split(' + ')[0]) + ' (크몽)</a>' +
+        '<a href="' + esc(po) + '" target="_blank" rel="noopener" data-mn-cta="true" data-dest-type="outbound" data-tool="exam_cbt" data-item-id="postype_' + (examId === 'appraiser37' ? '23868961' : '23869281') + '" data-cta-tier="secondary">포스타입 요약본</a>' +
+        '</div>';
+    }
+    return '<section class="cta-box" aria-label="학습 자료 안내">' +
+      '<p class="cta-eyebrow">유료 학습 자료 · 같은 주제 정리본</p>' +
+      '<h3>' + esc(p.label) + ' 기출을 풀었다면, 핵심만 다시 정리해 둘까요?</h3>' +
+      '<p>무료 CBT는 공개 기출 그대로입니다. 시험 직전 정리용으로 만든 요약본·계산기·암기팩은 아래에서 확인할 수 있어요. (판매처 결제는 이 페이지와 별개입니다)</p>' +
+      '<div class="cta-links">' +
+        '<a class="cta-link" href="' + esc(km) + '" target="_blank" rel="noopener" data-mn-cta="true" data-dest-type="outbound" data-tool="exam_cbt" data-item-id="kmong_' + (examId === 'appraiser37' ? '917307' : '917459') + '" data-cta-tier="primary">' +
+          '<span>' + esc(p.kmong.title) + '<small>' + esc(p.kmong.sub) + '</small></span><span class="arrow" aria-hidden="true">→</span></a>' +
+        '<a class="cta-link" href="' + esc(po) + '" target="_blank" rel="noopener" data-mn-cta="true" data-dest-type="outbound" data-tool="exam_cbt" data-item-id="postype_' + (examId === 'appraiser37' ? '23868961' : '23869281') + '" data-cta-tier="primary">' +
+          '<span>' + esc(p.postype.title) + '<small>' + esc(p.postype.sub) + '</small></span><span class="arrow" aria-hidden="true">→</span></a>' +
+      '</div>' +
+      '<p class="cta-note">※ 공식 시험기관과 무관한 자체 제작 학습 자료이며, 합격을 보장하지 않습니다.</p>' +
+    '</section>';
+  }
+
+  /* ---------- app state ---------- */
+  var S = {
+    view: 'home',
+    session: null,
+    toast: null,
+    toastTimer: null
+  };
+
+  function showToast(msg) {
+    var old = document.getElementById('cbtToast');
+    if (old) old.parentNode.removeChild(old);
+    var el = document.createElement('div');
+    el.id = 'cbtToast'; el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = msg;
+    document.body.appendChild(el);
+    clearTimeout(S.toastTimer);
+    S.toastTimer = setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2200);
+  }
+
+  function setNav(name) {
+    document.querySelectorAll('.topnav a[data-nav]').forEach(function (a) {
+      a.classList.toggle('active', a.getAttribute('data-nav') === name);
+      if (a.getAttribute('data-nav') === name) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+    });
+  }
+
+  function render(keepScroll) {
+    var y = window.scrollY || 0;
+    var view = document.getElementById('view');
+    updateWrongBadge();
+    if (S.view === 'home') { setNav('home'); view.innerHTML = homeHtml(); trackPage('기출 CBT 홈', '/cbt/'); }
+    else if (S.view === 'chooser') { setNav('home'); view.innerHTML = chooserHtml(S.chooserExam); }
+    else if (S.view === 'quiz') { setNav(''); view.innerHTML = quizHtml(); bindQuizTimer(); }
+    else if (S.view === 'result') { setNav(''); view.innerHTML = resultHtml(); }
+    else if (S.view === 'wrong') { setNav('wrong'); view.innerHTML = wrongHtml(); trackPage('오답노트', '/cbt/#/wrong'); }
+    view.classList.remove('view-enter'); void view.offsetWidth; view.classList.add('view-enter');
+    if (keepScroll) window.scrollTo(0, y); else window.scrollTo(0, 0);
+  }
+
+  /* =========================================================
+     HOME
+     ========================================================= */
+  function latestAttempt(examId) {
+    var list = getAttempts().filter(function (a) { return a.examId === examId; });
+    return list.length ? list[0] : null;
+  }
+  function wrongCountFor(examId) {
+    return Object.keys(getWrong()).filter(function (k) { return getWrong()[k].examId === examId; }).length;
+  }
+  function homeHtml() {
+    var w = getWrong();
+    var totalWrong = Object.keys(w).length;
+    var cards = ['realtor37', 'appraiser37'].map(function (id) {
+      var ex = EXAMS[id];
+      var la = latestAttempt(id);
+      var wc = wrongCountFor(id);
+      var recent = la
+        ? '<p class="recent"><span>최근 응시 <strong>' + esc(fmtDate(la.date)) + '</strong> · ' + esc(la.label || (la.mode === 'exam' ? '실전' : '연습')) + '</span>' +
+          '<span>' + Number(la.score).toFixed(1) + '점</span>' +
+          (la.passed === true ? '<span class="pass">합격 기준 충족</span>' : (la.passed === false ? '<span class="fail">불합격 기준</span>' : '<span>연습 결과</span>')) +
+          '</p>'
+        : '<p class="recent"><span class="none">아직 응시 기록이 없습니다 · 첫 모의고사를 시작해 보세요</span></p>';
+      var desc = id === 'realtor37'
+        ? '부동산학개론 40문항 + 민법 및 민사특별법 40문항. 2026년 제37회 1차 1교시(A형) 문제지와 최종정답 그대로.'
+        : '민법·경제학원론·부동산학원론(1교시 120문항·120분) + 감정평가관계법규·회계학(2교시 80문항·80분). 2026년 제37회 1차(A형) 문제지와 최종정답 그대로.';
+      var meta = id === 'realtor37'
+        ? '<li>80문항</li><li>100분</li><li>2과목</li><li>과목별 40점 · 평균 60점</li>'
+        : '<li>200문항</li><li>1교시 120분 · 2교시 80분</li><li>5과목</li><li>과목별 40점 · 평균 60점</li>';
+      return '<article class="exam-card ' + (id === 'appraiser37' ? 'appraiser' : '') + '">' +
+        '<h2>' + esc(ex.name) + ' <small>' + esc(ex.round) + ' · A형</small></h2>' +
+        '<ul class="exam-meta">' + meta + '</ul>' +
+        '<p class="exam-desc">' + esc(desc) + '</p>' +
+        '<div class="card-actions">' +
+          '<button class="btn primary" data-action="open-exam" data-exam="' + id + '">실전 모의고사</button>' +
+          '<button class="btn" data-action="open-exam" data-exam="' + id + '">과목별 연습</button>' +
+          '<a class="btn ghost small" href="#/wrong">오답노트' + (wc ? ' (' + wc + ')' : '') + '</a>' +
+        '</div>' +
+        recent +
+      '</article>';
+    }).join('');
+
+    return '<section class="hero">' +
+      '<span class="eyebrow">무료 기출 CBT · 2026년 최신 공개 회차</span>' +
+      '<h1>공인중개사·감정평가사 1차 기출을<br>실전처럼 풀고, 과락까지 바로 확인</h1>' +
+      '<p>한국산업인력공단 Q-Net에 공개된 <strong>2026년 제37회</strong> 공인중개사 1차·감정평가사 1차 기출문제와 최종정답을 그대로 옮겼습니다. 실전 타이머, OMR 번호 이동, 미풀이 표시, 과목별 40점 과락·평균 60점 판정, 오답노트까지 모두 브라우저에서 무료로.</p>' +
+      '<div class="hero-points"><span>회원가입·로그인 없음</span><span>서버 저장 없음 (기록은 내 브라우저에만)</span><span>광고 없음</span><span>해설 없는 공식 정답 기준</span></div>' +
+    '</section>' +
+    '<div class="exam-grid">' + cards + '</div>' +
+    '<section class="note-card">' +
+      '<h3>채점 방식 안내</h3>' +
+      '<ul>' +
+        '<li><strong>합격 기준</strong> — 매 과목 100점 만점에 과목별 40점 이상, 전 과목 평균 60점 이상(공식 기준과 동일). 한 과목이라도 40점 미만이면 평균과 무관하게 불합격입니다.</li>' +
+        '<li><strong>감정평가사 1차</strong> — 공식 시험은 5과목 전체 평균으로 판정합니다. 1교시·2교시만 따로 응시하면 그 교시 과목 평균으로 미리 봅니다.</li>' +
+        '<li><strong>복수정답·전원정답</strong> — 공식 최종정답표에서 복수정답·전원정답으로 처리된 문항은 그대로 반영하고 문항에 배지를 표시합니다. (감정평가사 경제학원론 52번 = 전원정답)</li>' +
+        '<li><strong>오답노트</strong> — 틀린 문항은 이 브라우저에 자동 저장됩니다. 틀린 문제만 다시 풀고, 맞히면 오답노트에서 제거할 수 있습니다.</li>' +
+      '</ul>' +
+    '</section>' +
+    (totalWrong ? '<p class="center mt-16"><a class="btn gold" href="#/wrong">오답노트 ' + totalWrong + '문항 다시 풀기</a></p>' : '');
+  }
+
+  /* =========================================================
+     EXAM CHOOSER
+     ========================================================= */
+  function chooserHtml(examId) {
+    var ex = EXAMS[examId];
+    if (!ex) return homeHtml();
+    var html = '<a class="back-link" href="#/">← 홈으로</a>' +
+      '<div class="page-head"><div><h1>' + esc(ex.name) + ' <span class="small-note">' + esc(ex.round) + ' · A형</span></h1>' +
+      '<p>' + (examId === 'realtor37' ? '80문항 · 100분 · 부동산학개론 40 + 민법 및 민사특별법 40' : '200문항 · 1교시 120분(120문항) + 2교시 80분(80문항) · 5과목') + ' · ' + esc(ex.passRule) + '</p></div></div>';
+
+    html += '<div class="section-title"><h2>실전 모의고사</h2><span class="chip">타이머 · OMR · 자동 채점</span></div><div class="pick-grid">';
+    if (examId === 'realtor37') {
+      html += '<button class="pick-card" data-action="start-exam" data-exam="realtor37" data-session="full">' +
+        '<span class="tagline">FULL MOCK EXAM</span><strong>1차 실전 모의고사 · 80문항</strong>' +
+        '<span>제한시간 100분 · 부동산학개론 40 + 민법 및 민사특별법 40</span>' +
+        '<span>제출 시 과목별 점수·과락·평균 60점 합격 여부를 자동 판정합니다.</span></button>';
+    } else {
+      ex.sessions.forEach(function (s, i) {
+        var meta = sessionMeta(examId, s.id);
+        html += '<button class="pick-card" data-action="start-exam" data-exam="appraiser37" data-session="' + s.id + '">' +
+          '<span class="tagline">' + (i === 0 ? '120문항 · 120분' : '80문항 · 80분') + '</span>' +
+          '<strong>' + esc(meta.name) + '</strong>' +
+          '<span>' + esc(s.subjects.join(' · ')) + ' (과목당 40문항)</span>' +
+          '<span>제한시간 ' + s.minutes + '분 · 제출 시 과목별 과락과 교시 평균을 자동 판정합니다.</span></button>';
+      });
+      html += '<button class="pick-card" data-action="start-exam" data-exam="appraiser37" data-session="full">' +
+        '<span class="tagline">FULL MOCK EXAM · 200문항 · 200분</span><strong>전체 실전 모의고사 · 200문항</strong>' +
+        '<span>1교시 120문항 + 2교시 80문항을 한 번에 · 5과목 전체 평균 60점 기준</span>' +
+        '<span>공식 시험과 같은 5과목 전체 평균으로 합격 여부를 판정합니다.</span></button>';
+    }
+    html += '</div>';
+
+    html += '<div class="section-title"><h2>과목별 연습</h2><span class="chip">즉시 채점 · 정답 확인</span></div><div class="subject-list">';
+    var names = subjectNamesIn(ex.questions);
+    names.forEach(function (name) {
+      var cnt = ex.questions.filter(function (q) { return q.subject === name; }).length;
+      html += '<a class="subject-row" href="javascript:void(0)" data-action="start-practice" data-exam="' + examId + '" data-subject="' + esc(name) + '">' +
+        '<span><strong>' + esc(name) + '</strong><small>' + cnt + '문항 · 선택 즉시 정답 확인 · 틀리면 오답노트 자동 저장</small></span>' +
+        '<span class="go">연습 시작 →</span></a>';
+    });
+    html += '</div>';
+
+    html += '<div class="section-title"><h2>오답노트</h2></div>' +
+      '<div class="subject-row">' +
+        '<span><strong>틀린 문제 다시 풀기</strong><small>이 시험에서 틀린 문항 ' + wrongCountFor(examId) + '개 · 맞히면 제거(설정에서 변경)</small></span>' +
+        '<a class="go" href="#/wrong">오답노트 열기 →</a>' +
+      '</div>';
+
+    html += ctaBox(examId, 'chooser', false);
+    return html;
+  }
+
+  /* =========================================================
+     SESSION START
+     ========================================================= */
+  function startExam(examId, sessionId) {
+    var ex = getExam(examId);
+    if (!ex) return;
+    var qs = sessionQuestions(examId, sessionId);
+    var meta = sessionMeta(examId, sessionId);
+    var session = {
+      id: 's' + Date.now(),
+      examId: examId,
+      mode: 'exam',
+      sessionId: sessionId || 'full',
+      label: meta.name,
+      questions: qs,
+      answers: {},             // q.no -> 1..5
+      flags: {},
+      idx: 0,
+      submitted: false,
+      startAt: Date.now(),
+      deadline: Date.now() + meta.minutes * 60000,
+      minutes: meta.minutes,
+      showUnansweredOnly: false,
+      autoSubmitted: false
+    };
+    S.session = session;
+    S.view = 'quiz';
+    track('cbt_exam_start', { exam_id: examId, mode: 'exam', session: session.sessionId, question_count: qs.length });
+    render();
+  }
+
+  function startPractice(examId, subject) {
+    var ex = getExam(examId);
+    if (!ex) return;
+    var qs = ex.questions.filter(function (q) { return q.subject === subject; });
+    if (!qs.length) return;
+    S.session = {
+      id: 'p' + Date.now(),
+      examId: examId,
+      mode: 'practice',
+      sessionId: 'practice',
+      label: subject + ' 과목 연습',
+      subject: subject,
+      questions: qs,
+      answers: {},
+      revealed: {},
+      idx: 0,
+      submitted: false,
+      startAt: Date.now(),
+      deadline: null,
+      minutes: null,
+      showUnansweredOnly: false
+    };
+    S.view = 'quiz';
+    track('cbt_exam_start', { exam_id: examId, mode: 'practice', subject: subject, question_count: qs.length });
+    render();
+  }
+
+  function startWrongRetry(examId, onlyQid) {
+    var wrong = getWrong();
+    var keys = Object.keys(wrong).filter(function (k) { return !examId || wrong[k].examId === examId; });
+    if (onlyQid) keys = keys.filter(function (k) { return k === onlyQid; });
+    keys.sort(function (a, b) { return (wrong[a].addedAt || 0) - (wrong[b].addedAt || 0); });
+    var qs = [];
+    keys.forEach(function (k) {
+      var w = wrong[k];
+      var ex = EXAMS[w.examId];
+      if (!ex) return;
+      var q = ex.questions.filter(function (x) { return x.no === w.no; })[0];
+      if (q) qs.push({ examId: w.examId, q: q, qid: k });
+    });
+    if (!qs.length) { showToast('오답노트가 비어 있습니다.'); return; }
+    S.session = {
+      id: 'w' + Date.now(),
+      examId: examId || 'all',
+      mode: 'wrong',
+      sessionId: 'wrong',
+      label: '오답노트 다시 풀기',
+      items: qs,
+      questions: qs.map(function (x) { return x.q; }),
+      answers: {},
+      revealed: {},
+      idx: 0,
+      submitted: false,
+      startAt: Date.now(),
+      deadline: null,
+      showUnansweredOnly: false
+    };
+    S.view = 'quiz';
+    track('cbt_exam_start', { exam_id: examId || 'all', mode: 'wrong', question_count: qs.length });
+    render();
+  }
+
+  /* =========================================================
+     QUIZ VIEW
+     ========================================================= */
+  function currentExamId(sess) {
+    if (!sess) return null;
+    if (sess.mode === 'wrong') return sess.items[sess.idx].examId;
+    return sess.examId;
+  }
+  function currentQ(sess) {
+    if (sess.mode === 'wrong') return sess.items[sess.idx].q;
+    return sess.questions[sess.idx];
+  }
+
+  function questionContent(q) {
+    var h = '';
+    if (q.image) {
+      h += '<figure class="q-image"><a href="' + esc(q.image) + '" target="_blank" rel="noopener" aria-label="원문 이미지 크게 보기"><img loading="lazy" src="' + esc(q.image) + '" alt="' + esc(q.subject + ' ' + q.number + '번 원문 이미지') + '"></a><figcaption>공식 시험지 원문 이미지 — 수식·표가 포함된 문항입니다. <a href="' + esc(q.image) + '" target="_blank" rel="noopener">원본 크기로 보기 ↗</a></figcaption></figure>';
+      return h;
+    }
+    if (q.stem) h += '<p class="q-stem">' + esc(q.stem) + '</p>';
+    if (q.body && q.body.length) {
+      h += '<div class="q-body">' + q.body.map(function (b) { return '<p>' + esc(b) + '</p>'; }).join('') + '</div>';
+    }
+    if (q.tables && q.tables.length) {
+      h += '<div class="q-table-wrap"><table class="q-table"><tbody>' + q.tables.map(function (row, ri) {
+        return '<tr>' + row.map(function (c) { return (ri === 0 ? '<th>' + esc(c) + '</th>' : '<td>' + esc(c) + '</td>'); }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+    }
+    return h;
+  }
+
+  function optionsHtml(q, opts) {
+    // opts: { selected, revealed, disabled, showTags }
+    var compact = opts.compact || (q.image && q.options[0] === '①');
+    var h = '<ol class="options' + (compact ? ' compact-grid' : '') + '">';
+    q.options.forEach(function (txt, i) {
+      var v = i + 1;
+      var cls = 'option';
+      if (compact) cls += ' compact';
+      if (opts.selected === v) cls += ' selected';
+      var tag = '';
+      if (opts.revealed) {
+        var correct = isCorrect(q, v);
+        if (correct) { cls += ' correct'; tag = '<span class="tag">정답' + (q.special === '전원정답' ? ' 인정' : '') + '</span>'; }
+        else if (opts.selected === v) { cls += ' wrong'; tag = '<span class="tag">내 선택</span>'; }
+      }
+      h += '<li><button type="button" class="' + cls + '" data-action="select-option" data-opt="' + v + '"' + (opts.disabled ? ' disabled' : '') + ' aria-pressed="' + (opts.selected === v ? 'true' : 'false') + '">' +
+        '<span class="num" aria-hidden="true">' + MARK[i] + '</span>' +
+        (compact ? '' : '<span class="opt-text">' + esc(txt) + '</span>') + tag + '</button></li>';
+    });
+    return h + '</ol>';
+  }
+
+  function quizHtml() {
+    var sess = S.session;
+    if (!sess) return homeHtml();
+    var q = currentQ(sess);
+    var examId = currentExamId(sess);
+    var ex = getExam(examId);
+    var total = sess.questions.length;
+    var idx = sess.idx;
+    var isExam = sess.mode === 'exam';
+    var revealed = !isExam && sess.revealed[sess.idx];
+    var sel = sess.answers[idx];
+    var answered = Object.keys(sess.answers).length;
+    var unanswered = total - answered;
+
+    // header
+    var timerClass = isExam ? 'timer' : 'timer off';
+    var timerLabel = isExam ? fmtMMSS((sess.deadline - Date.now()) / 1000) : fmtMMSS((Date.now() - sess.startAt) / 1000);
+    var h = '<div class="quiz-shell">' +
+      '<div class="quiz-top">' +
+        '<div class="quiz-top-row">' +
+          '<div class="quiz-title">' + esc(sess.label) + '<small>' + esc(ex.name) + ' · ' + esc(ex.round) + (isExam ? ' · 제한시간 ' + sess.minutes + '분' : ' · 즉시 채점 연습') + '</small></div>' +
+          '<div class="quiz-stats">' +
+            '<span class="chip done" id="answeredChip">' + answered + ' / ' + total + '</span>' +
+            '<span class="chip ' + (unanswered ? 'unanswered' : 'done') + '" id="unansweredChip">미풀이 ' + unanswered + '</span>' +
+            '<span class="' + timerClass + '" id="quizTimer" aria-label="' + (isExam ? '남은 시간' : '경과 시간') + '">' + timerLabel + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="progress-bar" aria-hidden="true"><i id="quizProgress" style="width:' + (total ? (answered / total * 100) : 0) + '%"></i></div>';
+
+    // subject tabs (exam mode with multiple subjects)
+    if (isExam) {
+      var names = subjectNamesIn(sess.questions);
+      if (names.length > 1) {
+        h += '<div class="subject-tabs" role="tablist" aria-label="과목 빠른 이동">';
+        names.forEach(function (name) {
+          var first = -1, cnt = 0, aCnt = 0;
+          sess.questions.forEach(function (qq, i) { if (qq.subject === name) { if (first === -1) first = i; cnt++; if (sess.answers[i] != null) aCnt++; } });
+          var active = q.subject === name;
+          h += '<button type="button" class="subject-tab' + (active ? ' active' : '') + '" data-action="jump" data-qi="' + first + '" role="tab" aria-selected="' + active + '">' + esc(name) + ' <span class="cnt">' + aCnt + '/' + cnt + '</span></button>';
+        });
+        h += '</div>';
+      }
+    }
+    h += '</div>'; // quiz-top
+
+    // question card
+    h += '<article class="q-card" id="qCard">' +
+      '<div class="q-meta">' +
+        '<span class="q-subject">' + esc(q.subject) + '</span>' +
+        '<span class="q-number">' + esc(q.number) + '번 · 문제 ' + (idx + 1) + ' / ' + total + '</span>' +
+        (isExam && sel == null ? '<span class="badge unanswered">미풀이</span>' : '') +
+        (q.special ? '<span class="badge special">' + esc(q.special) + ' 처리</span>' : '') +
+        (revealed ? (isCorrect(q, sel) ? '<span class="badge correct">정답</span>' : '<span class="badge wrong">오답</span>') : '') +
+      '</div>' +
+      questionContent(q) +
+      optionsHtml(q, { selected: sel, revealed: revealed, disabled: revealed, compact: q.image && q.options[0] === '①' }) +
+      (q.special && revealed ? '<div class="feedback special">이 문항은 공식 최종정답표에서 <strong>' + esc(q.special) + '</strong>으로 처리되었습니다. ' + (q.special === '전원정답' ? '①~⑤ 어느 번호를 골라도 정답으로 인정합니다.' : '공식 정답: ' + esc(answerLabel(q))) + '</div>' : '') +
+      (revealed ? '<div class="feedback ' + (isCorrect(q, sel) ? 'ok' : 'no') + '">' +
+        (isCorrect(q, sel) ? '<strong>정답입니다.</strong>' : '<strong>오답입니다.</strong> 내 선택: ' + (sel ? MARK[sel - 1] : '없음')) +
+        '<div class="ans-line">공식 최종정답: <strong>' + esc(answerLabel(q)) + '</strong>' + (q.special ? ' <span class="badge special">' + esc(q.special) + '</span>' : '') + '</div>' +
+        '</div>' : '') +
+    '</article>';
+
+    // actions
+    var isLast = idx === total - 1;
+    h += '<div class="quiz-actions">' +
+      '<button type="button" class="btn" data-action="nav" data-dir="prev"' + (idx === 0 ? ' disabled' : '') + '>← 이전</button>' +
+      '<div class="mid">' +
+        (isExam
+          ? '<button type="button" class="btn ghost small" data-action="submit-exam">제출하고 채점</button>'
+          : '<button type="button" class="btn ghost small" data-action="finish-practice">' + (isLast ? '결과 보기' : '연습 끝내고 결과 보기') + '</button>') +
+      '</div>' +
+      (isExam
+        ? '<button type="button" class="btn primary" data-action="nav" data-dir="next"' + (isLast ? ' disabled' : '') + '>다음 →</button>'
+        : (revealed
+            ? (isLast ? '<button type="button" class="btn primary" data-action="finish-practice">결과 보기</button>' : '<button type="button" class="btn primary" data-action="nav" data-dir="next">다음 →</button>')
+            : '<button type="button" class="btn" data-action="nav" data-dir="next"' + (isLast ? ' disabled' : '') + '>다음 →</button>')) +
+    '</div>';
+
+    // OMR panel
+    h += '<details class="omr-panel" id="omrPanel"' + (window.innerWidth >= 760 ? ' open' : '') + '>' +
+      '<summary class="omr-head" style="cursor:pointer;list-style:none">' +
+        '<h3>OMR 답안 번호 <span class="small-note" style="font-weight:500">· 번호를 누르면 바로 이동</span></h3>' +
+        '<div class="omr-legend"><span><i class="on"></i>풀이</span><span><i></i>미풀이</span><span><i class="cur"></i>현재</span></div>' +
+      '</summary>' +
+      '<div class="omr-toggle-row"><label class="switch"><input type="checkbox" id="omrOnlyUnanswered"' + (sess.showUnansweredOnly ? ' checked' : '') + '> 미풀이 번호만 보기</label>' +
+      '<button type="button" class="btn small ghost" data-action="jump-first-unanswered">첫 미풀이로 이동</button></div>' +
+      '<div class="omr-grid" id="omrGrid">' + omrGridHtml(sess) + '</div>' +
+    '</details>';
+
+    // subject-tail CTA
+    h += (isExam ? ctaBox(examId, 'exam', true) : ctaBox(examId, 'practice', false));
+    h += '</div>';
+
+    // bottom bar
+    h += '<div class="bottom-bar"><div class="wrap">' +
+      '<button type="button" class="btn" data-action="nav" data-dir="prev"' + (idx === 0 ? ' disabled' : '') + '>이전</button>' +
+      '<div class="nav-group">' +
+        (isExam
+          ? '<button type="button" class="btn primary" data-action="submit-exam">제출·채점</button>'
+          : '<button type="button" class="btn primary" data-action="' + (revealed && isLast ? 'finish-practice' : 'nav') + '"' + (revealed && isLast ? '' : ' data-dir="next"') + '>' + (revealed && isLast ? '결과 보기' : (revealed ? '다음 문제' : '다음 →')) + '</button>') +
+      '</div>' +
+      '<button type="button" class="btn omr-toggle" data-action="toggle-omr">OMR</button>' +
+      '<button type="button" class="btn" data-action="nav" data-dir="next"' + (isLast ? ' disabled' : '') + '>다음</button>' +
+    '</div></div>';
+
+    return h;
+  }
+
+  function omrGridHtml(sess) {
+    var h = '';
+    var lastSubj = null;
+    sess.questions.forEach(function (q, i) {
+      var examId = sess.mode === 'wrong' ? sess.items[i].examId : sess.examId;
+      if (q.subject !== lastSubj) {
+        h += '<div class="omr-subject-sep">' + esc(q.subject) + '</div>';
+        lastSubj = q.subject;
+      }
+      var ans = sess.answers[i];
+      if (sess.showUnansweredOnly && ans != null) return;
+      var cls = 'omr-btn ' + (ans != null ? 'answered' : 'unanswered');
+      if (i === sess.idx) cls += ' current';
+      h += '<button type="button" class="' + cls + '" data-action="jump" data-qi="' + i + '" aria-label="' + (i + 1) + '번 ' + (ans != null ? '풀이함' : '미풀이') + '">' + (i + 1) + '</button>';
+    });
+    if (!h) h = '<p class="small-note">표시할 번호가 없습니다.</p>';
+    return h;
+  }
+
+  var timerInterval = null;
+  function bindQuizTimer() {
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    if (!S.session || S.session.mode !== 'exam') return;
+    var tick = function () {
+      var sess = S.session;
+      if (!sess || sess.mode !== 'exam' || sess.submitted) { clearInterval(timerInterval); timerInterval = null; return; }
+      var el = document.getElementById('quizTimer');
+      if (el) {
+        var left = (sess.deadline - Date.now()) / 1000;
+        el.textContent = fmtMMSS(left);
+        el.classList.toggle('warn', left <= 300);
+      }
+      if (Date.now() >= sess.deadline) {
+        clearInterval(timerInterval); timerInterval = null;
+        sess.autoSubmitted = true;
+        submitExam(true);
+      }
+    };
+    timerInterval = setInterval(tick, 500);
+  }
+
+  function refreshQuizHeader() {
+    // update chips/progress/omr without full re-render
+    var sess = S.session; if (!sess) return;
+    var total = sess.questions.length;
+    var answered = Object.keys(sess.answers).length;
+    var unanswered = total - answered;
+    var ac = document.getElementById('answeredChip'); if (ac) ac.textContent = answered + ' / ' + total;
+    var uc = document.getElementById('unansweredChip'); if (uc) { uc.textContent = '미풀이 ' + unanswered; uc.classList.toggle('unanswered', unanswered > 0); uc.classList.toggle('done', unanswered === 0); }
+    var pr = document.getElementById('quizProgress'); if (pr) pr.style.width = (total ? answered / total * 100 : 0) + '%';
+    var grid = document.getElementById('omrGrid'); if (grid) grid.innerHTML = omrGridHtml(sess);
+  }
+
+  /* ---------- selection / navigation ---------- */
+  function selectOption(opt) {
+    var sess = S.session; if (!sess) return;
+    var idx = sess.idx;
+    if (sess.mode === 'exam') {
+      sess.answers[idx] = opt;
+      render(true);
+      return;
+    }
+    // practice / wrong: one-shot immediate grading
+    if (sess.revealed[idx]) return;
+    sess.answers[idx] = opt;
+    sess.revealed[idx] = true;
+    var q = currentQ(sess);
+    var examId = currentExamId(sess);
+    var ok = isCorrect(q, opt);
+    var wrong = getWrong();
+    var key = examId + ':' + q.no;
+    if (!ok) {
+      if (!wrong[key]) wrong[key] = { examId: examId, no: q.no, subject: q.subject, number: q.number, addedAt: Date.now(), count: 0 };
+      wrong[key].count = (wrong[key].count || 0) + 1;
+      saveWrong(wrong);
+    } else if (sess.mode === 'wrong') {
+      var pref = getPref();
+      if (pref.removeOnCorrect && wrong[key]) {
+        delete wrong[key];
+        saveWrong(wrong);
+        showToast('맞혔습니다. 오답노트에서 제거했습니다.');
+      }
+    }
+    render(true);
+    track('cbt_practice_answer', { exam_id: examId, subject: q.subject, no: q.number, correct: ok });
+  }
+
+  function goTo(idx) {
+    var sess = S.session; if (!sess) return;
+    idx = Math.max(0, Math.min(sess.questions.length - 1, idx));
+    if (idx === sess.idx) return;
+    sess.idx = idx;
+    render(false);
+  }
+
+  /* =========================================================
+     SUBMIT / SCORING
+     ========================================================= */
+  function computeStats(sess) {
+    var bySubj = {};
+    var order = [];
+    sess.questions.forEach(function (q, i) {
+      if (!bySubj[q.subject]) { bySubj[q.subject] = { name: q.subject, total: 0, correct: 0, answered: 0 }; order.push(q.subject); }
+      var s = bySubj[q.subject];
+      s.total++;
+      var a = sess.answers[i];
+      if (a != null) s.answered++;
+      if (isCorrect(q, a)) s.correct++;
+    });
+    var subjects = order.map(function (n) {
+      var s = bySubj[n];
+      s.score = s.total ? Math.round((s.correct / s.total) * 1000) / 10 : 0;
+      s.failed = s.score < 40;
+      return s;
+    });
+    var total = sess.questions.length;
+    var correct = subjects.reduce(function (a, s) { return a + s.correct; }, 0);
+    var avg = total ? Math.round((correct / total) * 1000) / 10 : 0;
+    var allAbove40 = subjects.every(function (s) { return s.score >= 40; });
+    return { subjects: subjects, total: total, correct: correct, wrong: total - correct, score: avg, allAbove40: allAbove40, passed: allAbove40 && avg >= 60 };
+  }
+
+  function submitExam(auto) {
+    var sess = S.session; if (!sess || sess.submitted) return;
+    var total = sess.questions.length;
+    var unanswered = total - Object.keys(sess.answers).length;
+    if (!auto && unanswered > 0) {
+      if (!window.confirm('미풀이 ' + unanswered + '문항이 있습니다. 그래도 제출하고 채점할까요?')) return;
+    }
+    if (!auto) {
+      var left = Math.max(0, Math.round((sess.deadline - Date.now()) / 1000));
+      if (left > 0) {
+        // fine to submit early
+      }
+    }
+    finalizeSession(auto);
+  }
+
+  function finishPractice() {
+    var sess = S.session; if (!sess || sess.submitted) return;
+    finalizeSession(false);
+  }
+
+  function finalizeSession(auto) {
+    var sess = S.session; if (!sess || sess.submitted) return;
+    sess.submitted = true;
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    var stats = computeStats(sess);
+    sess.stats = stats;
+    var durationSec = Math.round((Date.now() - sess.startAt) / 1000);
+    sess.durationSec = durationSec;
+
+    // mark wrongs for exam mode (practice/wrong already handled on selection)
+    var wrong = getWrong();
+    if (sess.mode === 'exam') {
+      sess.questions.forEach(function (q, i) {
+        if (!isCorrect(q, sess.answers[i])) {
+          var key = sess.examId + ':' + q.no;
+          if (!wrong[key]) wrong[key] = { examId: sess.examId, no: q.no, subject: q.subject, number: q.number, addedAt: Date.now(), count: 0 };
+          wrong[key].count = (wrong[key].count || 0) + 1;
+        }
+      });
+      saveWrong(wrong);
+    }
+
+    // record attempt
+    var ex = getExam(sess.mode === 'wrong' ? (sess.examId === 'all' ? 'realtor37' : sess.examId) : sess.examId);
+    var record = {
+      id: sess.id,
+      examId: sess.mode === 'wrong' ? 'mixed' : sess.examId,
+      examName: sess.mode === 'wrong' ? '오답노트' : getExam(sess.examId).name,
+      mode: sess.mode,
+      label: sess.label,
+      sessionId: sess.sessionId,
+      date: new Date().toISOString(),
+      total: stats.total,
+      correct: stats.correct,
+      score: stats.score,
+      passed: sess.mode === 'exam' ? stats.passed : null,
+      subjects: stats.subjects,
+      durationSec: durationSec,
+      autoSubmitted: !!auto
+    };
+    var arr = getAttempts();
+    arr.unshift(record);
+    saveAttempts(arr);
+
+    S.view = 'result';
+    S.result = { session: sess, record: record };
+    track('cbt_exam_complete', {
+      exam_id: record.examId, mode: sess.mode, session: sess.sessionId,
+      score: stats.score, passed: record.passed, total: stats.total, correct: stats.correct, duration_sec: durationSec
+    });
+    if (auto) showToast('시험 시간이 종료되어 자동 제출되었습니다.');
+    render();
+  }
+
+  /* =========================================================
+     RESULT VIEW
+     ========================================================= */
+  function resultHtml() {
+    var R = S.result; if (!R) return homeHtml();
+    var sess = R.session, rec = R.record, stats = sess.stats;
+    var isExam = sess.mode === 'exam';
+    var resultExamId = (sess.examId && EXAMS[sess.examId]) ? sess.examId : null;
+    var isFullAppraiser = sess.examId === 'appraiser37' && sess.sessionId === 'full';
+    var pass = stats.passed;
+    var badge = isExam
+      ? (pass ? '<span class="result-badge">합격 기준 충족</span>' : '<span class="result-badge fail">불합격 기준</span>')
+      : '<span class="result-badge" style="background:var(--accent)">연습 결과</span>';
+    var sub = isExam
+      ? (pass ? '모든 과목 40점 이상 · 평균 60점 이상을 충족했습니다.' : (stats.allAbove40 ? '평균 60점 미만입니다. (' + stats.score.toFixed(1) + '점)' : '40점 미만 과락 과목이 있습니다.'))
+      : '즉시 채점 연습 결과입니다. (합격 판정은 실전 모의고사에서)';
+
+    var h = '<a class="back-link" href="#/">← 홈으로</a>' +
+      '<section class="result-hero">' +
+        badge +
+        '<p class="result-score">' + stats.score.toFixed(1) + '<small>점 · 평균</small></p>' +
+        '<p class="result-sub">' + esc(sess.label) + ' · ' + esc(examRoundFor(sess)) + '</p>' +
+        '<p class="result-sub">' + sub + '</p>' +
+        '<p class="result-sub">정답 ' + stats.correct + ' / ' + stats.total + ' · 오답/미풀이 ' + stats.wrong + ' · 소요시간 ' + fmtMMSS(sess.durationSec) + (sess.autoSubmitted ? ' · 시간 종료 자동 제출' : '') + '</p>' +
+        '<div class="subject-scores">' +
+          stats.subjects.map(function (s) {
+            return '<div class="score-row' + (isExam && s.failed ? ' failed' : '') + '">' +
+              '<div class="score-top"><strong>' + esc(s.name) + '</strong><span class="pts">' + s.score.toFixed(1) + '점</span></div>' +
+              '<div class="score-bar"><i style="width:' + Math.min(100, s.score) + '%"></i></div>' +
+              '<div class="score-meta">정답 ' + s.correct + ' / ' + s.total + ' · 답안 ' + s.answered + ' · ' + (s.score < 40 ? '40점 미만(과락 기준)' : '40점 이상') + '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+        (isExam && !isFullAppraiser && sess.examId === 'appraiser37' ? '<p class="small-note mt-8">※ 교시별 응시는 해당 교시 과목 평균으로 판정했습니다. 공식 시험은 5과목 전체 평균 60점 기준입니다.</p>' : '') +
+        '<div class="result-actions">' +
+          '<button class="btn primary" data-action="retry-wrong-session">오답 다시 풀기</button>' +
+          (resultExamId ? '<button class="btn" data-action="open-exam" data-exam="' + esc(resultExamId) + '">다른 모의고사</button>' : '') +
+          '<a class="btn ghost" href="#/">홈으로</a>' +
+        '</div>' +
+      '</section>';
+
+    if (resultExamId) h += ctaBox(resultExamId, 'result', false);
+
+    // review controls
+    var wrongCount = stats.wrong;
+    h += '<div class="section-title"><h2>문항별 정답 확인</h2>' +
+      '<label class="switch"><input type="checkbox" id="reviewWrongOnly"> 틀린 문항만 보기 (' + wrongCount + ')</label></div>';
+    h += '<div class="review-list" id="reviewList">' + reviewListHtml(sess, false) + '</div>';
+    h += '<p class="center mt-16"><button class="btn" data-action="retry-wrong-session">틀린 문제만 다시 풀기</button> <a class="btn ghost" href="#/">홈으로</a></p>';
+    return h;
+  }
+
+  function examRoundFor(sess) {
+    if (sess.mode === 'wrong') {
+      var ids = {};
+      (sess.items || []).forEach(function (it) { ids[it.examId] = 1; });
+      var ks = Object.keys(ids);
+      if (ks.length === 1 && EXAMS[ks[0]]) return EXAMS[ks[0]].round;
+      return '오답노트 다시 풀기';
+    }
+    return EXAMS[sess.examId] ? EXAMS[sess.examId].round : '';
+  }
+  function reviewListHtml(sess, wrongOnly) {
+    var h = '';
+    sess.questions.forEach(function (q, i) {
+      var examId = sess.mode === 'wrong' ? sess.items[i].examId : sess.examId;
+      var ex = getExam(examId);
+      var a = sess.answers[i];
+      var ok = isCorrect(q, a);
+      if (wrongOnly && ok) return;
+      var statusCls = ok ? '' : (a == null ? ' blank' : ' wrong');
+      var statusBadge = ok ? '<span class="badge correct">정답</span>' : (a == null ? '<span class="badge unanswered">미풀이</span>' : '<span class="badge wrong">오답</span>');
+      h += '<details class="review-card' + statusCls + '" data-review-exam="' + examId + '" data-review-no="' + q.no + '" data-review-idx="' + i + '">' +
+        '<summary>' +
+          '<span class="q-subject">' + esc(q.subject) + '</span>' +
+          '<span>' + esc(q.number) + '번</span>' +
+          statusBadge +
+          (q.special ? '<span class="badge special">' + esc(q.special) + '</span>' : '') +
+          '<span class="small-note" style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%">' + esc((q.stem || q.textStem || '').slice(0, 46)) + '</span>' +
+          '<span class="arrow" aria-hidden="true">›</span>' +
+        '</summary>' +
+        '<div class="review-body" data-loaded="0"></div>' +
+      '</details>';
+    });
+    return h || '<p class="small-note">표시할 문항이 없습니다.</p>';
+  }
+
+  function fillReviewBody(detailsEl) {
+    var body = detailsEl.querySelector('.review-body');
+    if (!body || body.getAttribute('data-loaded') === '1') return;
+    var sess = S.result && S.result.session;
+    if (!sess) return;
+    var i = Number(detailsEl.getAttribute('data-review-idx'));
+    var q = sess.questions[i];
+    var a = sess.answers[i];
+    var ok = isCorrect(q, a);
+    body.innerHTML =
+      questionContent(q) +
+      optionsHtml(q, { selected: a, revealed: true, disabled: true, compact: q.image && q.options[0] === '①' }) +
+      '<p class="review-answer">내 답: ' + (a != null ? MARK[a - 1] : '미풀이') + ' · 공식 최종정답: <span class="' + (ok ? 'ok' : 'no') + '">' + esc(answerLabel(q)) + '</span></p>' +
+      (q.special ? '<div class="feedback special">공식 최종정답표에서 <strong>' + esc(q.special) + '</strong>으로 처리된 문항입니다.</div>' : '');
+    body.setAttribute('data-loaded', '1');
+  }
+
+  /* =========================================================
+     WRONG NOTE VIEW
+     ========================================================= */
+  function wrongHtml() {
+    var wrong = getWrong();
+    var pref = getPref();
+    var keys = Object.keys(wrong).sort(function (a, b) { return (wrong[b].addedAt || 0) - (wrong[a].addedAt || 0); });
+    var h = '<a class="back-link" href="#/">← 홈으로</a>' +
+      '<div class="page-head"><div><h1>오답노트 <span class="small-note">' + keys.length + '문항</span></h1>' +
+      '<p>틀린 문항은 이 브라우저에 자동 저장됩니다. 틀린 문제만 모아 다시 풀고, 맞히면 제거할 수 있습니다.</p></div></div>' +
+      '<div class="note-card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between">' +
+        '<label class="switch"><input type="checkbox" id="prefRemoveOnCorrect"' + (pref.removeOnCorrect ? ' checked' : '') + '> 다시 풀다가 맞히면 오답노트에서 자동 제거</label>' +
+        (keys.length ? '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn primary small" data-action="retry-all-wrong">전체 다시 풀기</button>' +
+          '<button class="btn small danger-outline" data-action="clear-wrong">전체 비우기</button></div>' : '') +
+      '</div>';
+
+    if (!keys.length) {
+      h += '<div class="wrong-empty" style="margin-top:16px"><strong>아직 저장된 오답이 없습니다</strong>실전 모의고사나 과목별 연습에서 틀린 문항이 여기에 모입니다.<br><a class="btn primary mt-16" href="#/">모의고사 시작하기</a></div>';
+      return h;
+    }
+
+    ['realtor37', 'appraiser37'].forEach(function (examId) {
+      var ks = keys.filter(function (k) { return wrong[k].examId === examId; });
+      if (!ks.length) return;
+      var ex = EXAMS[examId];
+      h += '<section class="wrong-group"><h2>' + esc(ex.name) + ' <span class="small-note">' + ks.length + '문항</span>' +
+        '<button class="btn small primary" data-action="retry-wrong-exam" data-exam="' + examId + '">이 시험 오답만 다시 풀기</button></h2>';
+      ks.forEach(function (k) {
+        var w = wrong[k];
+        var q = ex.questions.filter(function (x) { return x.no === w.no; })[0];
+        if (!q) return;
+        h += '<div class="wrong-item">' +
+          '<div class="wi-main"><div class="wi-meta">' + esc(w.subject) + ' ' + w.number + '번' + (q.special ? ' · ' + esc(q.special) : '') + '</div>' +
+          '<div class="wi-stem">' + esc((q.stem || q.textStem || '').slice(0, 140)) + '</div>' +
+          '<div class="wi-time">' + esc(fmtDate(new Date(w.addedAt).toISOString())) + ' 저장 · 틀린 횟수 ' + (w.count || 1) + '회</div></div>' +
+          '<div class="wi-actions">' +
+            '<button class="btn small primary" data-action="retry-one-wrong" data-qid="' + esc(k) + '">다시 풀기</button>' +
+            '<button class="btn small danger-outline" data-action="remove-wrong" data-qid="' + esc(k) + '">제거</button>' +
+          '</div>' +
+        '</div>';
+      });
+      h += '</section>';
+    });
+    h += '<div class="mt-16">' + ctaBox('realtor37', 'wrongnote', true) + ctaBox('appraiser37', 'wrongnote', true) + '</div>';
+    return h;
+  }
+
+  /* =========================================================
+     EVENT HANDLERS
+     ========================================================= */
+  document.addEventListener('click', function (ev) {
+    var el = ev.target && ev.target.closest ? ev.target.closest('[data-action]') : null;
+    if (!el) return;
+    var action = el.getAttribute('data-action');
+
+    if (action === 'open-exam') {
+      S.chooserExam = el.getAttribute('data-exam');
+      S.view = 'chooser';
+      render();
+    } else if (action === 'start-exam') {
+      startExam(el.getAttribute('data-exam'), el.getAttribute('data-session'));
+    } else if (action === 'start-practice') {
+      startPractice(el.getAttribute('data-exam'), el.getAttribute('data-subject'));
+    } else if (action === 'select-option') {
+      selectOption(Number(el.getAttribute('data-opt')));
+    } else if (action === 'nav') {
+      var dir = el.getAttribute('data-dir');
+      if (dir === 'next') goTo(S.session.idx + 1); else goTo(S.session.idx - 1);
+    } else if (action === 'jump') {
+      var qi = Number(el.getAttribute('data-qi'));
+      if (!isNaN(qi)) goTo(qi);
+    } else if (action === 'jump-first-unanswered') {
+      var sess = S.session; if (!sess) return;
+      for (var i = 0; i < sess.questions.length; i++) { if (sess.answers[i] == null) { goTo(i); return; } }
+      showToast('미풀이 문항이 없습니다.');
+    } else if (action === 'toggle-omr') {
+      var d = document.getElementById('omrPanel');
+      if (d) { d.open = !d.open; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    } else if (action === 'submit-exam') {
+      submitExam(false);
+    } else if (action === 'finish-practice') {
+      finishPractice();
+    } else if (action === 'retry-wrong-session') {
+      if (!S.result) return;
+      startWrongRetry(S.result.session.examId === 'mixed' ? null : S.result.session.examId);
+    } else if (action === 'retry-wrong-exam') {
+      startWrongRetry(el.getAttribute('data-exam'));
+    } else if (action === 'retry-one-wrong') {
+      startWrongRetry(null, el.getAttribute('data-qid'));
+    } else if (action === 'retry-all-wrong') {
+      startWrongRetry(null);
+    } else if (action === 'remove-wrong') {
+      var w = getWrong(); var k = el.getAttribute('data-qid');
+      if (w[k]) { delete w[k]; saveWrong(w); render(); showToast('오답노트에서 제거했습니다.'); }
+    } else if (action === 'clear-wrong') {
+      if (window.confirm('오답노트 전체를 비울까요?')) { saveWrong({}); render(); }
+    }
+  });
+
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (!t) return;
+    if (t.id === 'omrOnlyUnanswered') {
+      if (S.session) { S.session.showUnansweredOnly = !!t.checked; var g = document.getElementById('omrGrid'); if (g) g.innerHTML = omrGridHtml(S.session); }
+    } else if (t.id === 'prefRemoveOnCorrect') {
+      var p = getPref(); p.removeOnCorrect = !!t.checked; savePref(p); showToast(t.checked ? '맞히면 자동 제거합니다.' : '맞혀도 오답노트에 남깁니다.');
+    } else if (t.id === 'reviewWrongOnly') {
+      var sess = S.result && S.result.session; var list = document.getElementById('reviewList');
+      if (sess && list) list.innerHTML = reviewListHtml(sess, !!t.checked);
+    }
+  });
+
+  // lazy build review bodies when opened
+  document.addEventListener('toggle', function (ev) {
+    var t = ev.target;
+    if (t && t.classList && t.classList.contains('review-card') && t.open) fillReviewBody(t);
+  }, true);
+
+  // hash routing (#/wrong) + home
+  function handleHash() {
+    var h = location.hash || '#/';
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    if (h === '#/wrong') { S.view = 'wrong'; S.session = null; render(); }
+    else { S.view = 'home'; S.session = null; render(); }
+  }
+  window.addEventListener('hashchange', handleHash);
+
+  // init
+  handleHash();
+  window.addEventListener('beforeunload', function () {
+    if (S.session && S.session.mode === 'exam' && !S.session.submitted) {
+      // no-op; browser may show its own prompt only with returnValue
+    }
+  });
+})();
