@@ -67,7 +67,7 @@ main{padding:22px 0 40px;min-height:60vh;outline:none}
 
 /* exam cards */
 .exam-grid{display:grid;gap:16px;margin-top:18px}
-@media(min-width:760px){.exam-grid{grid-template-columns:1fr 1fr}.exam-card.appraiser,.exam-card.sw,.exam-card.hm,.exam-card.cta,.exam-card.cpla,.exam-card.adm,.exam-card.yc2,.exam-card.yc3,.exam-card.isa,.exam-card.log,.exam-card.gd{grid-column:1/-1}}
+@media(min-width:760px){.exam-grid{grid-template-columns:1fr 1fr}.exam-card.appraiser,.exam-card.sw,.exam-card.hm,.exam-card.cta,.exam-card.cpla,.exam-card.adm,.exam-card.yc2,.exam-card.yc3,.exam-card.isa,.exam-card.log,.exam-card.gd,.exam-card.biz{grid-column:1/-1}}
 .exam-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
 .exam-card::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--green)}
 .exam-card.appraiser::before{background:linear-gradient(90deg,#7c4a1e,#c28b3d)}
@@ -82,6 +82,7 @@ main{padding:22px 0 40px;min-height:60vh;outline:none}
 .exam-card.isa::before{background:linear-gradient(90deg,#365314,#84cc16)}
 .exam-card.log::before{background:linear-gradient(90deg,#334155,#64748b)}
 .exam-card.gd::before{background:linear-gradient(90deg,#3f3d56,#7c6fd6)}
+.exam-card.biz::before{background:linear-gradient(90deg,#14532d,#0e7490)}
 .exam-card h2{margin:0;font-size:1.24rem;letter-spacing:-.01em;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .exam-card h2 small{font-size:.78rem;font-weight:700;color:var(--ink-3);letter-spacing:0}
 .exam-meta{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
@@ -376,3 +377,6 @@ main{padding:22px 0 40px;min-height:60vh;outline:none}
 .gd-answer-note{color:var(--ink-2);background:#fbf4df;border:1px solid #ecd59c;border-radius:10px;padding:.5rem .7rem;font-size:.8rem;line-height:1.5}
 .gd-chooser-note{display:flex;flex-direction:column;gap:8px}
 .gd-track-row{margin:0}
+
+/* 경영지도사 1차 */
+.biz-chooser-note{display:flex;flex-direction:column;gap:8px}
