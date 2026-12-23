@@ -64,6 +64,12 @@ main{padding:22px 0 40px;min-height:60vh;outline:none}
 .hero p{color:var(--ink-2);margin:.35rem 0;font-size:.96rem;max-width:46rem}
 .hero .hero-points{display:flex;flex-wrap:wrap;gap:6px;margin-top:.8rem}
 .hero .hero-points span{font-size:.78rem;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:.22rem .65rem;color:var(--ink-2)}
+.hero details.hero-more{margin-top:.55rem;max-width:46rem}
+.hero details.hero-more summary{cursor:pointer;display:inline-flex;align-items:center;gap:5px;list-style:none;font-size:.8rem;font-weight:700;color:var(--green);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:.26rem .7rem}
+.hero details.hero-more summary::-webkit-details-marker{display:none}
+.hero details.hero-more summary::after{content:'\25BE';font-size:.7rem;transition:transform .15s ease}
+.hero details.hero-more[open] summary::after{transform:rotate(180deg)}
+.hero details.hero-more>p{margin:.55rem 0 0;font-size:.84rem;line-height:1.65;color:var(--ink-2)}
 
 /* exam cards */
 .exam-grid{display:grid;gap:16px;margin-top:18px}
