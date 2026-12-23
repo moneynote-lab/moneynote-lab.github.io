@@ -67,7 +67,7 @@ main{padding:22px 0 40px;min-height:60vh;outline:none}
 
 /* exam cards */
 .exam-grid{display:grid;gap:16px;margin-top:18px}
-@media(min-width:760px){.exam-grid{grid-template-columns:1fr 1fr}.exam-card.appraiser,.exam-card.sw,.exam-card.hm,.exam-card.cta,.exam-card.cpla,.exam-card.adm,.exam-card.yc2,.exam-card.yc3,.exam-card.isa,.exam-card.log,.exam-card.gd,.exam-card.biz,.exam-card.dmg,.exam-card.fsm,.exam-card.cus{grid-column:1/-1}}
+@media(min-width:760px){.exam-grid{grid-template-columns:1fr 1fr}.exam-card.appraiser,.exam-card.sw,.exam-card.hm,.exam-card.cta,.exam-card.cpla,.exam-card.adm,.exam-card.yc2,.exam-card.yc3,.exam-card.isa,.exam-card.log,.exam-card.gd,.exam-card.biz,.exam-card.dmg,.exam-card.fsm,.exam-card.cus,.exam-card.pat{grid-column:1/-1}}
 .exam-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
 .exam-card::before{content:"";position:absolute;inset:0 0 auto 0;height:5px;background:var(--green)}
 .exam-card.appraiser::before{background:linear-gradient(90deg,#7c4a1e,#c28b3d)}
@@ -86,6 +86,7 @@ main{padding:22px 0 40px;min-height:60vh;outline:none}
 .exam-card.dmg::before{background:linear-gradient(90deg,#365314,#b45309)}
 .exam-card.fsm::before{background:linear-gradient(90deg,#7f1d1d,#dc2626)}
 .exam-card.cus::before{background:linear-gradient(90deg,#1e3a8a,#0ea5e9)}
+.exam-card.pat::before{background:linear-gradient(90deg,#4c1d95,#7c3aed)}
 .exam-card h2{margin:0;font-size:1.24rem;letter-spacing:-.01em;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
 .exam-card h2 small{font-size:.78rem;font-weight:700;color:var(--ink-3);letter-spacing:0}
 .exam-meta{display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
@@ -392,3 +393,6 @@ main{padding:22px 0 40px;min-height:60vh;outline:none}
 
 /* 관세사 1차 */
 .cus-chooser-note{display:flex;flex-direction:column;gap:8px}
+
+/* 변리사 1차 */
+.pat-chooser-note{display:flex;flex-direction:column;gap:8px}
