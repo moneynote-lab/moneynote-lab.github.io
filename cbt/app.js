@@ -1,10 +1,11 @@
-/* 머니노트 랩 · 기출 CBT — app.js (3개년 37·36·35회 + 공인중개사 2차 3개년 + 사회복지사 1급 3개년 + 주택관리사보 1차 3개년 + 세무사 1차 3개년)
+/* 머니노트 랩 · 기출 CBT — app.js (3개년 37·36·35회 + 공인중개사 2차 3개년 + 사회복지사 1급 3개년 + 주택관리사보 1차 3개년 + 세무사 1차 3개년 + 공인노무사 1차 3개년)
  * 정적 SPA (바닐라 JS). 서버 없음. 응시기록·오답노트는 localStorage.
  * 공인중개사 1차·감정평가사 1차 37회 데이터는 data.js(즉시 로드), 36·35회는 data-36.js / data-35.js,
  * 공인중개사 2차 37·36·35회는 data-r2-37.js / data-r2-36.js / data-r2-35.js,
  * 사회복지사 1급 24·23·22회는 data-sw-24.js / data-sw-23.js / data-sw-22.js,
  * 주택관리사보 1차 29·28·27회는 data-hm-29.js / data-hm-28.js / data-hm-27.js,
- * 세무사 1차 63·62·61회는 data-cta-63.js / data-cta-62.js / data-cta-61.js 를 필요할 때 지연 로드.
+ * 세무사 1차 63·62·61회는 data-cta-63.js / data-cta-62.js / data-cta-61.js,
+ * 공인노무사 1차 35·34·33회는 data-cpla-35.js / data-cpla-34.js / data-cpla-33.js 를 필요할 때 지연 로드.
  */
 (function () {
   'use strict';
@@ -36,9 +37,19 @@
     { no: 62, label: '2025년 제62회', short: '2025 제62회', file: 'data-cta-62.js', varName: 'CBT_DATA_CTA_62' },
     { no: 61, label: '2024년 제61회', short: '2024 제61회', file: 'data-cta-61.js', varName: 'CBT_DATA_CTA_61' }
   ];
-  var ROUND_BY_NO = {};
-  ROUNDS.concat(ROUNDS_SW, ROUNDS_HM, ROUNDS_CTA).forEach(function (r) { ROUND_BY_NO[r.no] = r; });
-  function roundsForKind(kind) { return kind === 'sw' ? ROUNDS_SW : (kind === 'hm' ? ROUNDS_HM : (kind === 'cta' ? ROUNDS_CTA : ROUNDS)); }
+  var ROUNDS_CPLA = [
+    { no: 35, label: '2026년 제35회', short: '2026 제35회', file: 'data-cpla-35.js', varName: 'CBT_DATA_CPLA_35' },
+    { no: 34, label: '2025년 제34회', short: '2025 제34회', file: 'data-cpla-34.js', varName: 'CBT_DATA_CPLA_34' },
+    { no: 33, label: '2024년 제33회', short: '2024 제33회', file: 'data-cpla-33.js', varName: 'CBT_DATA_CPLA_33' }
+  ];
+  function roundsForKind(kind) { return kind === 'sw' ? ROUNDS_SW : (kind === 'hm' ? ROUNDS_HM : (kind === 'cta' ? ROUNDS_CTA : (kind === 'cpla' ? ROUNDS_CPLA : ROUNDS))); }
+  function roundEntry(kind, no) {
+    var arr = roundsForKind(kind);
+    for (var i = 0; i < arr.length; i++) { if (String(arr[i].no) === String(no)) return arr[i]; }
+    return null;
+  }
+  // 회차 번호는 시험 종류별로 다를 수 있다(공인노무사 제35회 ≠ 공인중개사 제35회) → 로딩 키는 종류를 포함한다.
+  function loadedKey(kind, no) { return (kind === 'sw' || kind === 'hm' || kind === 'cta' || kind === 'cpla') ? (kind + '_' + no) : ('base_' + no); }
 
   var KINDS = {
     realtor: {
@@ -120,27 +131,46 @@
         { id: 1, name: '1교시', minutes: 80, subjects: ['재정학', '세법학개론'], noRange: [1, 80] },
         { id: 2, name: '2교시', minutes: 80, subjects: ['회계학개론', '선택법'], noRange: [81, 160] }
       ]
+    },
+    cpla: {
+      id: 'cpla', name: '공인노무사 1차', minutes: 200, passRule: '매 과목 40점 이상 · 전 과목 평균 60점 이상',
+      electives: ['경제학원론', '경영학개론'],
+      subjects: [
+        { id: 'cp1', name: '노동법(1)', session: 1, start: 1 },
+        { id: 'cp2', name: '노동법(2)', session: 1, start: 41 },
+        { id: 'cp3', name: '민법', session: 2, start: 1 },
+        { id: 'cp4', name: '사회보험법', session: 2, start: 41 },
+        { id: 'cp5', name: '경제학원론', session: 2, start: 81, elective: true },
+        { id: 'cp6', name: '경영학개론', session: 2, start: 81, elective: true }
+      ],
+      sessions: [
+        { id: 1, name: '1교시', minutes: 80, subjects: ['노동법(1)', '노동법(2)'], noRange: [1, 80] },
+        { id: 2, name: '2교시', minutes: 120, subjects: ['민법', '사회보험법', '선택과목'], noRange: [81, 200] }
+      ]
     }
   };
 
   // 로드된 회차의 exam data (questions 포함). 37회는 data.js 로 즉시 채워진다.
   var EXAMS = (window.CBT_DATA && window.CBT_DATA.exams) ? window.CBT_DATA.exams : {};
-  var LOADED = { 37: !!(window.CBT_DATA && window.CBT_DATA.exams), 36: false, 35: false, 24: false, 23: false, 22: false, 29: false, 28: false, 27: false, 63: false, 62: false, 61: false };
+  var LOADED = {};
+  if (window.CBT_DATA && window.CBT_DATA.exams) LOADED[loadedKey('realtor', 37)] = true;
   var LOADING = {};
+  function isLoaded(kind, no) { return !!LOADED[loadedKey(kind, no)]; }
   var LOADED_R2 = { 37: false, 36: false, 35: false };
   var LOADING_R2 = {};
 
   function parseExamId(id) {
-    var m = /^(realtor2|realtor|appraiser|sw|hm|cta)_?(37|36|35|24|23|22|29|28|27|63|62|61)$/.exec(id || '');
+    var m = /^(realtor2|realtor|appraiser|sw|hm|cta|cpla)_?(37|36|35|34|33|24|23|22|29|28|27|63|62|61)$/.exec(id || '');
     if (!m) return null;
     var kind = m[1], no = Number(m[2]);
     if (kind === 'sw') { if ([24, 23, 22].indexOf(no) === -1) return null; }
     else if (kind === 'hm') { if ([29, 28, 27].indexOf(no) === -1) return null; }
     else if (kind === 'cta') { if ([63, 62, 61].indexOf(no) === -1) return null; }
+    else if (kind === 'cpla') { if ([35, 34, 33].indexOf(no) === -1) return null; }
     else if ([37, 36, 35].indexOf(no) === -1) return null;
     return { kind: kind, no: no };
   }
-  function examIdOf(kind, no) { return (kind === 'realtor2' || kind === 'sw' || kind === 'hm' || kind === 'cta') ? kind + '_' + no : kind + no; }
+  function examIdOf(kind, no) { return (kind === 'realtor2' || kind === 'sw' || kind === 'hm' || kind === 'cta' || kind === 'cpla') ? kind + '_' + no : kind + no; }
   function kindFromId(id) {
     if (!id) return null;
     if (id.indexOf('realtor2') === 0) return 'realtor2';
@@ -149,12 +179,13 @@
     if (id.indexOf('sw') === 0) return 'sw';
     if (id.indexOf('hm') === 0) return 'hm';
     if (id.indexOf('cta') === 0) return 'cta';
+    if (id.indexOf('cpla') === 0) return 'cpla';
     return null;
   }
   function examMeta(id) {
     var p = parseExamId(id);
     if (!p) return null;
-    var k = KINDS[p.kind], r = ROUND_BY_NO[p.no];
+    var k = KINDS[p.kind], r = roundEntry(p.kind, p.no);
     return {
       id: id, kind: p.kind, roundNo: p.no, name: k.name, round: r.label, roundShort: r.short,
       minutes: k.minutes, passRule: k.passRule, subjects: k.subjects, sessions: k.sessions,
@@ -172,37 +203,40 @@
   }
   function roundLabelOfExamId(id) {
     var p = parseExamId(id);
-    return p ? ROUND_BY_NO[p.no].label : '';
+    var r = p ? roundEntry(p.kind, p.no) : null;
+    return r ? r.label : '';
   }
 
-  function loadRound(no) {
-    if (LOADED[no]) return Promise.resolve();
-    if (LOADING[no]) return LOADING[no];
-    var r = ROUND_BY_NO[no];
+  function loadRound(no, kind) {
+    kind = kind || 'realtor';
+    var key = loadedKey(kind, no);
+    if (LOADED[key]) return Promise.resolve();
+    if (LOADING[key]) return LOADING[key];
+    var r = roundEntry(kind, no);
     if (!r || !r.file) return Promise.resolve();
-    LOADING[no] = new Promise(function (resolve, reject) {
+    LOADING[key] = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
       s.src = r.file; s.async = true;
       s.onload = function () {
         var d = window[r.varName];
         if (d && d.exams) {
           Object.keys(d.exams).forEach(function (id) { EXAMS[id] = d.exams[id]; });
-          LOADED[no] = true;
+          LOADED[key] = true;
           resolve();
         } else {
-          LOADING[no] = null;
+          LOADING[key] = null;
           reject(new Error('empty data'));
         }
       };
-      s.onerror = function () { LOADING[no] = null; reject(new Error('load fail')); };
+      s.onerror = function () { LOADING[key] = null; reject(new Error('load fail')); };
       document.head.appendChild(s);
     });
-    return LOADING[no];
+    return LOADING[key];
   }
   function loadR2Round(no) {
     if (LOADED_R2[no]) return Promise.resolve();
     if (LOADING_R2[no]) return LOADING_R2[no];
-    var r = ROUND_BY_NO[no];
+    var r = roundEntry('realtor2', no);
     if (!r || !r.r2File) return Promise.resolve();
     LOADING_R2[no] = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
@@ -226,9 +260,9 @@
   function ensureExam(id) {
     var p = parseExamId(id);
     if (!p) return Promise.resolve();
-    return p.kind === 'realtor2' ? loadR2Round(p.no) : loadRound(p.no);
+    return p.kind === 'realtor2' ? loadR2Round(p.no) : loadRound(p.no, p.kind);
   }
-  function ensureAll() { return Promise.all([loadRound(36), loadRound(35), loadR2Round(37), loadR2Round(36), loadR2Round(35), loadRound(24), loadRound(23), loadRound(22), loadRound(29), loadRound(28), loadRound(27), loadRound(63), loadRound(62), loadRound(61)]); }
+  function ensureAll() { return Promise.all([loadRound(36), loadRound(35), loadR2Round(37), loadR2Round(36), loadR2Round(35), loadRound(24, 'sw'), loadRound(23, 'sw'), loadRound(22, 'sw'), loadRound(29, 'hm'), loadRound(28, 'hm'), loadRound(27, 'hm'), loadRound(63, 'cta'), loadRound(62, 'cta'), loadRound(61, 'cta'), loadRound(35, 'cpla'), loadRound(34, 'cpla'), loadRound(33, 'cpla')]); }
   function ensureFail(e) { showToast('회차 데이터를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.'); }
 
   /* ---------- storage helpers ---------- */
@@ -246,14 +280,16 @@
   function getPref() {
     var p = loadJSON(LS_PREF, { removeOnCorrect: true });
     if (typeof p.removeOnCorrect !== 'boolean') p.removeOnCorrect = true;
-    if (!p.rounds || typeof p.rounds !== 'object') p.rounds = { realtor: '37', realtor2: '37', appraiser: '37', sw: '24', hm: '29', cta: '63' };
+    if (!p.rounds || typeof p.rounds !== 'object') p.rounds = { realtor: '37', realtor2: '37', appraiser: '37', sw: '24', hm: '29', cta: '63', cpla: '35' };
     if (!p.rounds.realtor) p.rounds.realtor = '37';
     if (!p.rounds.realtor2) p.rounds.realtor2 = '37';
     if (!p.rounds.appraiser) p.rounds.appraiser = '37';
     if (!p.rounds.sw) p.rounds.sw = '24';
     if (!p.rounds.hm) p.rounds.hm = '29';
     if (!p.rounds.cta) p.rounds.cta = '63';
+    if (!p.rounds.cpla) p.rounds.cpla = '35';
     if (['상법', '민법', '행정소송법'].indexOf(p.ctaElective) === -1) p.ctaElective = '상법';
+    if (['경제학원론', '경영학개론'].indexOf(p.cplaElective) === -1) p.cplaElective = '경제학원론';
     return p;
   }
   function savePref(p) { saveJSON(LS_PREF, p); }
@@ -292,6 +328,13 @@
 
   function questionsFor(examId) { return getExam(examId).questions; }
   function ctaElective() { return S.ctaElective || '상법'; }
+  function cplaElective() { return S.cplaElective || '경제학원론'; }
+  function examElective(kind) { return kind === 'cta' ? ctaElective() : (kind === 'cpla' ? cplaElective() : null); }
+  function filterElective(qs, kind, elective) {
+    var els = KINDS[kind].electives || [];
+    var el = elective || examElective(kind);
+    return qs.filter(function (q) { return els.indexOf(q.subject) === -1 || q.subject === el; });
+  }
   function filterCtaElective(qs, elective) {
     var el = elective || ctaElective();
     return qs.filter(function (q) { return KINDS.cta.electives.indexOf(q.subject) === -1 || q.subject === el; });
@@ -304,7 +347,7 @@
       var s = ex.sessions && ex.sessions.filter(function (x) { return String(x.id) === String(sessionId); })[0];
       list = s ? ex.questions.filter(function (q) { return q.session === s.id; }) : ex.questions.slice();
     }
-    if (ex.kind === 'cta') list = filterCtaElective(list, elective);
+    if (ex.kind === 'cta' || ex.kind === 'cpla') list = filterElective(list, ex.kind, elective);
     return list;
   }
   function sessionMeta(examId, sessionId, elective) {
@@ -315,6 +358,12 @@
       if (String(sessionId) === '1') return { id: 1, name: ex.name + ' 1교시 실전 모의고사', minutes: 80, subjects: ['재정학', '세법학개론'] };
       if (String(sessionId) === '2') return { id: 2, name: ex.name + ' 2교시 실전 모의고사', minutes: 80, subjects: ['회계학개론', el] };
       return { id: 'full', name: ex.name + ' 전체 실전 모의고사', minutes: 160, subjects: ['재정학', '세법학개론', '회계학개론', el] };
+    }
+    if (ex.kind === 'cpla') {
+      var cel = elective || cplaElective();
+      if (String(sessionId) === '1') return { id: 1, name: ex.name + ' 1교시 실전 모의고사', minutes: 80, subjects: ['노동법(1)', '노동법(2)'] };
+      if (String(sessionId) === '2') return { id: 2, name: ex.name + ' 2교시 실전 모의고사', minutes: 120, subjects: ['민법', '사회보험법', cel] };
+      return { id: 'full', name: ex.name + ' 전체 실전 모의고사', minutes: 200, subjects: ['노동법(1)', '노동법(2)', '민법', '사회보험법', cel] };
     }
     if (sessionId == null || sessionId === 'full' || !ex.sessions) {
       return { id: 'full', name: ex.sessions ? meta.name + ' 전체 실전 모의고사' : ex.name + ' 실전 모의고사', minutes: ex.minutes, subjects: ex.subjects.map(function (s) { return s.name; }) };
@@ -422,7 +471,8 @@
   function swStudyCta(compact, kind) {
     var isHm = kind === 'hm';
     var isCta = kind === 'cta';
-    var passHint = (isHm || isCta) ? '과락 기준(과목별 40점 · 평균 60점)' : '과락 기준(교시별 40%)';
+    var isCpla = kind === 'cpla';
+    var passHint = (isHm || isCta || isCpla) ? '과락 기준(과목별 40점 · 평균 60점)' : '과락 기준(교시별 40%)';
     var lead = isHm
       ? '이 CBT는 Q-Net 공개 기출 그대로이며 해설은 제공하지 않습니다(공식 최종정답 기준). 틀린 문항은 오답노트에 자동 저장되니 “오답 다시 풀기”로 반복하며 ' + passHint + '을 먼저 넘겨 두세요. 부동산·주거 관련 무료 계산기도 아래에서 바로 쓸 수 있어요. (회원가입·개인정보 입력 없음)'
       : '이 CBT는 Q-Net 공개 기출 그대로이며 해설은 제공하지 않습니다(공식 최종정답 기준). 틀린 문항은 오답노트에 자동 저장되니 “오답 다시 풀기”로 반복하며 ' + passHint + '을 먼저 넘겨 두세요. 학습에 도움이 되는 무료 도구는 아래에서 바로 쓸 수 있어요. (회원가입·개인정보 입력 없음)';
@@ -479,10 +529,11 @@
     session: null,
     toast: null,
     toastTimer: null,
-    round: { realtor: '37', realtor2: '37', appraiser: '37', sw: '24', hm: '29', cta: '63' },
-    ctaElective: '상법'
+    round: { realtor: '37', realtor2: '37', appraiser: '37', sw: '24', hm: '29', cta: '63', cpla: '35' },
+    ctaElective: '상법',
+    cplaElective: '경제학원론'
   };
-  try { var _p0 = getPref(); S.round.realtor = _p0.rounds.realtor || '37'; S.round.realtor2 = _p0.rounds.realtor2 || '37'; S.round.appraiser = _p0.rounds.appraiser || '37'; S.round.sw = _p0.rounds.sw || '24'; S.round.hm = _p0.rounds.hm || '29'; S.round.cta = _p0.rounds.cta || '63'; S.ctaElective = _p0.ctaElective || '상법'; } catch (e) {}
+  try { var _p0 = getPref(); S.round.realtor = _p0.rounds.realtor || '37'; S.round.realtor2 = _p0.rounds.realtor2 || '37'; S.round.appraiser = _p0.rounds.appraiser || '37'; S.round.sw = _p0.rounds.sw || '24'; S.round.hm = _p0.rounds.hm || '29'; S.round.cta = _p0.rounds.cta || '63'; S.round.cpla = _p0.rounds.cpla || '35'; S.ctaElective = _p0.ctaElective || '상법'; S.cplaElective = _p0.cplaElective || '경제학원론'; } catch (e) {}
 
   function showToast(msg) {
     var old = document.getElementById('cbtToast');
@@ -582,11 +633,16 @@
       cls: 'cta',
       desc: function (round) { return '재정학 40 + 세법학개론 40(1교시 80문항·80분) + 회계학개론 40 + 선택법 40(2교시 80문항·80분, 상법·민법·행정소송법 중 택1). ' + round + ' 1차(A형) 문제지와 최종정답 그대로. 선택법 3과목 모두 수록.'; },
       meta: '<li>160문항(선택법 3과목 중 택1)</li><li>1교시 80분 · 2교시 80분</li><li>4과목</li><li>과목별 40점 · 평균 60점</li>'
+    },
+    cpla: {
+      cls: 'cpla',
+      desc: function (round) { return '노동법(1) 40 + 노동법(2) 40(1교시 80문항·80분) + 민법 40 + 사회보험법 40 + 선택과목 40(2교시 120문항·120분, 경제학원론·경영학개론 중 택1). ' + round + ' 1차(A형) 문제지와 최종정답 그대로. 선택과목 2과목 모두 수록.'; },
+      meta: '<li>200문항(선택과목 2과목 중 택1)</li><li>1교시 80분 · 2교시 120분</li><li>5과목</li><li>과목별 40점 · 평균 60점</li>'
     }
   };
 
   function homeExamCard(kind) {
-    var roundNo = String(S.round[kind] || (kind === 'sw' ? '24' : (kind === 'hm' ? '29' : (kind === 'cta' ? '63' : '37'))));
+    var roundNo = String(S.round[kind] || (kind === 'sw' ? '24' : (kind === 'hm' ? '29' : (kind === 'cta' ? '63' : (kind === 'cpla' ? '35' : '37')))));
     var examId = examIdOf(kind, roundNo);
     var meta = examMeta(examId);
     var info = HOME_INFO[kind] || HOME_INFO.realtor;
@@ -628,10 +684,12 @@
     var hmsub = mixSubjectButtons('hm', 120);
     var ctasub = mixSubjectButtons('cta', 120);
     var ctaEl = ctaElective();
+    var cplasub = mixSubjectButtons('cpla', 120);
+    var cplaEl = cplaElective();
     return '<section class="mix-card" aria-label="3개년 통합 연습">' +
-      '<p class="mix-eyebrow">3개년 통합 · 공인중개사·감정평가사 2026 제37회 + 2025 제36회 + 2024 제35회 · 사회복지사 1급 2026 제24회 + 2025 제23회 + 2024 제22회 · 주택관리사보 1차 2026 제29회 + 2025 제28회 + 2024 제27회 · 세무사 1차 2026 제63회 + 2025 제62회 + 2024 제61회</p>' +
+      '<p class="mix-eyebrow">3개년 통합 · 공인중개사·감정평가사 2026 제37회 + 2025 제36회 + 2024 제35회 · 사회복지사 1급 2026 제24회 + 2025 제23회 + 2024 제22회 · 주택관리사보 1차 2026 제29회 + 2025 제28회 + 2024 제27회 · 세무사 1차 2026 제63회 + 2025 제62회 + 2024 제61회 · 공인노무사 1차 2026 제35회 + 2025 제34회 + 2024 제33회</p>' +
       '<h2>3개년 기출을 무작위로 섞은 랜덤 모의고사 · 과목별 3개년 연습</h2>' +
-      '<p class="mix-desc">문항 번호별로 세 회차 중 하나를 무작위로 뽑아 실전처럼 풀어 보거나, 한 과목을 3개년(공인중개사·감정평가사·주택관리사보 1차·세무사 1차 120문항 · 사회복지사 1급 75문항) 통으로 이어서 연습할 수 있습니다. 세무사 1차 랜덤 모의고사는 아래에서 고른 선택법 과목으로 출제됩니다.</p>' +
+      '<p class="mix-desc">문항 번호별로 세 회차 중 하나를 무작위로 뽑아 실전처럼 풀어 보거나, 한 과목을 3개년(공인중개사·감정평가사·주택관리사보 1차·세무사 1차·공인노무사 1차 120문항 · 사회복지사 1급 75문항) 통으로 이어서 연습할 수 있습니다. 세무사 1차·공인노무사 1차 랜덤 모의고사는 아래에서 고른 선택과목으로 출제됩니다.</p>' +
       '<div class="mix-grid">' +
         '<div class="mix-col"><h3>공인중개사 1차</h3>' +
           '<button class="btn primary" data-action="start-mixed" data-kind="realtor">3개년 랜덤 모의고사 · 80문항 · 100분</button>' +
@@ -660,6 +718,13 @@
           '<button class="btn primary" data-action="start-mixed" data-kind="cta">3개년 랜덤 모의고사 · 160문항 · 160분 · ' + esc(ctaEl) + '</button>' +
           '<div class="mix-subjects">' + ctasub + '</div>' +
         '</div>' +
+        '<div class="mix-col"><h3>공인노무사 1차</h3>' +
+          '<div class="cta-elective-row"><span class="small-note">2교시 선택과목 (택1)</span><div class="round-tabs" role="tablist" aria-label="공인노무사 1차 선택과목">' +
+            KINDS.cpla.electives.map(function (e) { return '<button type="button" role="tab" aria-selected="' + (e === cplaEl) + '" class="round-tab' + (e === cplaEl ? ' active' : '') + '" data-action="set-cpla-elective" data-elective="' + e + '">' + e + '</button>'; }).join('') +
+          '</div></div>' +
+          '<button class="btn primary" data-action="start-mixed" data-kind="cpla">3개년 랜덤 모의고사 · 200문항 · 200분 · ' + esc(cplaEl) + '</button>' +
+          '<div class="mix-subjects">' + cplasub + '</div>' +
+        '</div>' +
       '</div>' +
     '</section>';
   }
@@ -667,13 +732,13 @@
   function homeHtml() {
     var w = getWrong();
     var totalWrong = Object.keys(w).length;
-    var cards = ['realtor', 'realtor2', 'appraiser', 'sw', 'hm', 'cta'].map(homeExamCard).join('');
+    var cards = ['realtor', 'realtor2', 'appraiser', 'sw', 'hm', 'cta', 'cpla'].map(homeExamCard).join('');
 
     return '<section class="hero">' +
       '<span class="eyebrow">무료 기출 CBT · 3개년(2024~2026) 공식 기출</span>' +
-      '<h1>공인중개사 1·2차·감정평가사 1차·사회복지사 1급·주택관리사보 1차·세무사 1차 기출을<br>실전처럼 풀고, 과락까지 바로 확인</h1>' +
-      '<p>한국산업인력공단 Q-Net에 공개된 <strong>2026년 제37회 · 2025년 제36회 · 2024년 제35회</strong> 공인중개사 1차·2차·감정평가사 1차, <strong>2026년 제24회 · 2025년 제23회 · 2024년 제22회</strong> 사회복지사 1급, <strong>2026년 제29회 · 2025년 제28회 · 2024년 제27회</strong> 주택관리사보 1차, <strong>2026년 제63회 · 2025년 제62회 · 2024년 제61회</strong> 세무사 1차 기출문제와 최종정답을 그대로 옮겼습니다. 회차를 골라 실전 타이머, OMR 번호 이동, 미풀이 표시, 과락·합격 판정, 오답노트까지 모두 브라우저에서 무료로.</p>' +
-      '<div class="hero-points"><span>3개년 2,880문항</span><span>회원가입·로그인 없음</span><span>서버 저장 없음 (기록은 내 브라우저에만)</span><span>광고 없음</span><span>해설 없는 공식 정답 기준</span></div>' +
+      '<h1>공인중개사 1·2차·감정평가사 1차·사회복지사 1급·주택관리사보 1차·세무사 1차·공인노무사 1차 기출을<br>실전처럼 풀고, 과락까지 바로 확인</h1>' +
+      '<p>한국산업인력공단 Q-Net에 공개된 <strong>2026년 제37회 · 2025년 제36회 · 2024년 제35회</strong> 공인중개사 1차·2차·감정평가사 1차, <strong>2026년 제24회 · 2025년 제23회 · 2024년 제22회</strong> 사회복지사 1급, <strong>2026년 제29회 · 2025년 제28회 · 2024년 제27회</strong> 주택관리사보 1차, <strong>2026년 제63회 · 2025년 제62회 · 2024년 제61회</strong> 세무사 1차, <strong>2026년 제35회 · 2025년 제34회 · 2024년 제33회</strong> 공인노무사 1차 기출문제와 최종정답을 그대로 옮겼습니다. 회차를 골라 실전 타이머, OMR 번호 이동, 미풀이 표시, 과락·합격 판정, 오답노트까지 모두 브라우저에서 무료로.</p>' +
+      '<div class="hero-points"><span>3개년 3,600문항</span><span>회원가입·로그인 없음</span><span>서버 저장 없음 (기록은 내 브라우저에만)</span><span>광고 없음</span><span>해설 없는 공식 정답 기준</span></div>' +
     '</section>' +
     '<div class="exam-grid">' + cards + '</div>' +
     mixHtml() +
@@ -686,9 +751,10 @@
         '<li><strong>사회복지사 1급</strong> — 8개 영역 25문항씩 200문항(문항당 1점, 총 200점)이며 1교시 50문항·50분, 2교시 75문항·75분, 3교시 75문항·75분입니다. 실제 합격 기준은 <strong>매 과목(교시) 40% 이상 + 전 과목 총점 60% 이상(200점 중 120점 이상)</strong>으로, 과락은 8개 영역이 아닌 3개 과목(교시: 사회복지기초 50점 · 사회복지실천 75점 · 사회복지정책과 제도 75점) 단위로 적용됩니다. 이 페이지도 교시 단위로 합격·과락을 판정합니다.</li>' +
         '<li><strong>주택관리사보 1차</strong> — 회계원리 40 + 공동주택시설개론 40(1교시 80문항·100분), 민법 40(2교시 40문항·50분)으로 총 120문항·150분이며 과목당 40문항·문제당 2.5점(과목당 100점)입니다. 실제 합격 기준은 <strong>모든 과목 40점 이상 + 전 과목 평균 60점 이상</strong>이고, 이 페이지도 과목별 40점 과락과 3과목 평균 60점으로 판정합니다. 교시별로 따로 응시하면 그 교시 과목 평균으로 미리 봅니다.</li>' +
         '<li><strong>세무사 1차</strong> — 1교시 재정학 40 + 세법학개론 40(80문항·80분), 2교시 회계학개론 40 + 선택법 40(80문항·80분)으로 총 160문항·160분이며 과목당 40문항·문제당 2.5점(과목당 100점)입니다. 선택법은 상법(회사편)·민법(총칙)·행정소송법(민사소송법 준용규정 포함) 중 1과목을 골라 응시하며, 이 페이지는 3개 선택과목을 모두 수록하고 시험 시작 전에 고르게 합니다. 실제 합격 기준은 <strong>모든 과목 40점 이상 + 전 과목 평균 60점 이상</strong>(세무사법 시행령 제8조제1항)이고, 이 페이지도 과목별 40점 과락과 4과목 평균 60점으로 판정합니다. 교시별로 따로 응시하면 그 교시 과목 평균으로 미리 봅니다.</li>' +
-        '<li><strong>복수정답·전원정답</strong> — 공식 최종정답표에서 복수정답·전원정답으로 처리된 문항은 그대로 반영하고 문항에 배지를 표시합니다. (36회 감정평가사 경제학원론 50·69번 = 전원정답, 부동산학원론 82·83번 = 복수정답 / 35회 공인중개사 민법 67번 · 감정평가사 회계학 61·69번 = 전원정답 / 37회 감정평가사 경제학원론 52번 = 전원정답 / 22회 사회복지사 1급 사회복지정책론 19번 = 전원정답 / 세무사 1차 63회 재정학 14번·상법 71번 = 복수정답, 세법학개론 53번 = 전원정답 / 62회 세법학개론 64번 = 전원정답, 행정소송법 72번 = 복수정답 / 61회 재정학 40번·상법 65번 = 전원정답 / 주택관리사보 1차 29·28·27회·공인중개사 2차·사회복지사 1급 24·23회는 공식 정답표상 복수·전원정답 없음)</li>' +
-        '<li><strong>오답노트</strong> — 틀린 문항은 이 브라우저에 자동 저장됩니다. 회차·과목·번호(예: 36회 42번, 24회 27번, 29회 1교시 12번, 63회 2교시 41번)로 표시되며, 틀린 문제만 다시 풀고 맞히면 오답노트에서 제거할 수 있습니다.</li>' +
-        '<li><strong>회차 선택</strong> — 시험 카드 위의 회차 버튼(공인중개사·감정평가사 2026 제37회 · 2025 제36회 · 2024 제35회 / 사회복지사 1급 2026 제24회 · 2025 제23회 · 2024 제22회 / 주택관리사보 1차 2026 제29회 · 2025 제28회 · 2024 제27회 / 세무사 1차 2026 제63회 · 2025 제62회 · 2024 제61회)으로 회차를 바꿔 실전 모의고사·과목별 연습을 시작합니다. 회차별 데이터는 필요할 때만 불러옵니다.</li>' +
+        '<li><strong>공인노무사 1차</strong> — 2024년 제33회부터 과목당 40문항으로 개편되어 1교시 노동법(1) 40 + 노동법(2) 40(80문항·80분), 2교시 민법 40 + 사회보험법 40 + 선택과목 40(120문항·120분, 경제학원론·경영학개론 중 택1)으로 총 200문항·200분입니다(과목당 100점, 영어는 공인어학성적으로 대체). 이 페이지는 선택과목 2과목을 모두 수록하고 시험 시작 전에 고르게 하며, 실제 합격 기준은 <strong>모든 과목 40점 이상 + 전 과목 평균 60점 이상</strong>(공인노무사법 시행령 제12조)으로 과목별 40점 과락과 5과목 평균 60점으로 판정합니다. 교시별로 따로 응시하면 그 교시 과목 평균으로 미리 봅니다.</li>' +
+        '<li><strong>복수정답·전원정답</strong> — 공식 최종정답표에서 복수정답·전원정답으로 처리된 문항은 그대로 반영하고 문항에 배지를 표시합니다. (36회 감정평가사 경제학원론 50·69번 = 전원정답, 부동산학원론 82·83번 = 복수정답 / 35회 공인중개사 민법 67번 · 감정평가사 회계학 61·69번 = 전원정답 / 37회 감정평가사 경제학원론 52번 = 전원정답 / 22회 사회복지사 1급 사회복지정책론 19번 = 전원정답 / 세무사 1차 63회 재정학 14번·상법 71번 = 복수정답, 세법학개론 53번 = 전원정답 / 62회 세법학개론 64번 = 전원정답, 행정소송법 72번 = 복수정답 / 61회 재정학 40번·상법 65번 = 전원정답 / 공인노무사 1차 34회 민법 26번·33회 노동법(2) 43번 = 복수정답 / 주택관리사보 1차 29·28·27회·공인중개사 2차·사회복지사 1급 24·23회·공인노무사 1차 35회는 공식 정답표상 복수·전원정답 없음)</li>' +
+        '<li><strong>오답노트</strong> — 틀린 문항은 이 브라우저에 자동 저장됩니다. 회차·과목·번호(예: 36회 42번, 24회 27번, 29회 1교시 12번, 63회 2교시 41번, 35회 2교시 1번)로 표시되며, 틀린 문제만 다시 풀고 맞히면 오답노트에서 제거할 수 있습니다.</li>' +
+        '<li><strong>회차 선택</strong> — 시험 카드 위의 회차 버튼(공인중개사·감정평가사 2026 제37회 · 2025 제36회 · 2024 제35회 / 사회복지사 1급 2026 제24회 · 2025 제23회 · 2024 제22회 / 주택관리사보 1차 2026 제29회 · 2025 제28회 · 2024 제27회 / 세무사 1차 2026 제63회 · 2025 제62회 · 2024 제61회 / 공인노무사 1차 2026 제35회 · 2025 제34회 · 2024 제33회)으로 회차를 바꿔 실전 모의고사·과목별 연습을 시작합니다. 회차별 데이터는 필요할 때만 불러옵니다.</li>' +
       '</ul>' +
     '</section>' +
     (totalWrong ? '<p class="center mt-16"><a class="btn gold" href="#/wrong">오답노트 ' + totalWrong + '문항 다시 풀기</a></p>' : '');
@@ -706,6 +772,7 @@
       : kind === 'sw' ? '200문항 · 1교시 50분(50문항) + 2교시 75분(75문항) + 3교시 75분(75문항) · 8과목(영역)'
       : kind === 'hm' ? '120문항 · 1교시 100분(80문항) + 2교시 50분(40문항) · 3과목'
       : kind === 'cta' ? '160문항(선택법 3과목 중 택1) · 1교시 80분(80문항) + 2교시 80분(80문항) · 4과목'
+      : kind === 'cpla' ? '200문항(선택과목 2과목 중 택1) · 1교시 80분(80문항) + 2교시 120분(120문항) · 5과목'
       : '200문항 · 1교시 120분(120문항) + 2교시 80분(80문항) · 5과목';
     var html = '<a class="back-link" href="#/">← 홈으로</a>' +
       '<div class="page-head"><div><h1>' + esc(meta.name) + ' <span class="small-note">' + esc(meta.round) + ' · A형</span></h1>' +
@@ -778,6 +845,23 @@
         '<span class="tagline">FULL MOCK EXAM · 160문항 · 160분 · ' + esc(meta.roundShort) + '</span><strong>전체 실전 모의고사 · 160문항</strong>' +
         '<span>1교시 80문항 + 2교시 80문항(회계학개론 40 + ' + esc(ctaEl) + ' 40) · 4과목 평균 60점 기준</span>' +
         '<span>과목별 40점 과락과 4과목 전체 평균 60점으로 합격 여부를 판정합니다.</span></button>';
+    } else if (kind === 'cpla') {
+      var cplaEl = cplaElective();
+      html += '<div class="cta-elective-row pick-wide"><span class="small-note">2교시 선택과목 (택1) — 경제학원론 · 경영학개론</span><div class="round-tabs" role="tablist" aria-label="공인노무사 1차 선택과목">' +
+        KINDS.cpla.electives.map(function (e) { return '<button type="button" role="tab" aria-selected="' + (e === cplaEl) + '" class="round-tab' + (e === cplaEl ? ' active' : '') + '" data-action="set-cpla-elective" data-elective="' + e + '">' + e + '</button>'; }).join('') +
+        '</div></div>';
+      html += '<button class="pick-card" data-action="start-exam" data-exam="' + examId + '" data-session="1">' +
+        '<span class="tagline">1교시 · 80문항 · 80분 · ' + esc(meta.roundShort) + '</span><strong>1교시 실전 모의고사 · 80문항</strong>' +
+        '<span>노동법(1) 40 + 노동법(2) 40</span>' +
+        '<span>제한시간 80분 · 제출 시 과목별 점수·과락·교시 평균 60점 기준을 자동 판정합니다.</span></button>';
+      html += '<button class="pick-card" data-action="start-exam" data-exam="' + examId + '" data-session="2">' +
+        '<span class="tagline">2교시 · 120문항 · 120분 · ' + esc(meta.roundShort) + '</span><strong>2교시 실전 모의고사 · 120문항</strong>' +
+        '<span>민법 40 + 사회보험법 40 + ' + esc(cplaEl) + ' 40 (선택과목)</span>' +
+        '<span>제한시간 120분 · 제출 시 과락과 교시 평균을 자동 판정합니다. 선택과목은 위에서 바꿀 수 있습니다.</span></button>';
+      html += '<button class="pick-card" data-action="start-exam" data-exam="' + examId + '" data-session="full">' +
+        '<span class="tagline">FULL MOCK EXAM · 200문항 · 200분 · ' + esc(meta.roundShort) + '</span><strong>전체 실전 모의고사 · 200문항</strong>' +
+        '<span>1교시 80문항 + 2교시 120문항(민법 40 + 사회보험법 40 + ' + esc(cplaEl) + ' 40) · 5과목 평균 60점 기준</span>' +
+        '<span>과목별 40점 과락과 5과목 전체 평균 60점으로 합격 여부를 판정합니다.</span></button>';
     } else {
       meta.sessions.forEach(function (s, i) {
         var m = { name: meta.name + ' ' + s.name + ' 실전 모의고사' };
@@ -798,7 +882,7 @@
     meta.subjects.forEach(function (s) {
       var cnt = kind === 'sw' ? 25 : 40;
       html += '<a class="subject-row" href="javascript:void(0)" data-action="start-practice" data-exam="' + examId + '" data-subject="' + esc(s.name) + '">' +
-        '<span><strong>' + esc(s.name) + (s.elective ? ' <span class="small-note" style="font-weight:600;margin-left:4px">2교시 선택법</span>' : '') + '</strong><small>' + cnt + '문항 · ' + esc(meta.round) + ' · 선택 즉시 정답 확인 · 틀리면 오답노트 자동 저장</small></span>' +
+        '<span><strong>' + esc(s.name) + (s.elective ? ' <span class="small-note" style="font-weight:600;margin-left:4px">' + (kind === 'cpla' ? '2교시 선택과목' : '2교시 선택법') + '</span>' : '') + '</strong><small>' + cnt + '문항 · ' + esc(meta.round) + ' · 선택 즉시 정답 확인 · 틀리면 오답노트 자동 저장</small></span>' +
         '<span class="go">연습 시작 →</span></a>';
     });
     html += '</div>';
@@ -823,7 +907,7 @@
     ensureExam(examId).then(function () {
       var ex = EXAMS[examId];
       if (!ex) { showToast('회차 데이터를 불러오지 못했습니다.'); return; }
-      var elective = ex.kind === 'cta' ? ctaElective() : null;
+      var elective = (ex.kind === 'cta' || ex.kind === 'cpla') ? examElective(ex.kind) : null;
       var qs = sessionQuestions(examId, sessionId, elective);
       var meta = sessionMeta(examId, sessionId, elective);
       S.session = {
@@ -965,6 +1049,20 @@
             if (q5) items.push(makeItem(id5, q5));
           }
         });
+      } else if (kind === 'cpla') {
+        var cel = cplaElective();
+        var cmixSubs = [['노동법(1)', 1], ['노동법(2)', 41], ['민법', 1], ['사회보험법', 41], [cel, 81]];
+        cmixSubs.forEach(function (pair) {
+          var sname = pair[0], base = pair[1];
+          for (var k2 = 0; k2 < 40; k2++) {
+            var num2 = base + k2;
+            var no6 = rounds[Math.floor(Math.random() * rounds.length)];
+            var id6 = examIdOf('cpla', no6);
+            var ex6 = EXAMS[id6];
+            var q6 = ex6.questions.filter(function (x) { return x.subject === sname && x.number === num2; })[0];
+            if (q6) items.push(makeItem(id6, q6));
+          }
+        });
       } else {
         KINDS.appraiser.subjects.forEach(function (s) {
           for (var i = 0; i < 40; i++) {
@@ -984,7 +1082,7 @@
         kind: kind,
         mode: 'exam',
         sessionId: 'full',
-        label: KINDS[kind].name + ' 3개년 랜덤 모의고사' + (kind === 'cta' ? ' · ' + ctaElective() : ''),
+        label: KINDS[kind].name + ' 3개년 랜덤 모의고사' + ((kind === 'cta' || kind === 'cpla') ? ' · ' + examElective(kind) : ''),
         items: items,
         answers: {},
         flags: {},
@@ -1472,6 +1570,7 @@
         (isExam && sess.kind === 'sw' && sess.sessionId !== 'full' && sess.examId !== 'sw-mix' ? '<p class="small-note mt-8">※ 교시별 응시는 그 교시 과목(영역)의 40점 이상·60점 기준으로 미리 본 것입니다. 공식 시험은 3개 과목(교시) 각 40점 이상 + 전 과목 총점 60점(200점 중 120점) 기준입니다.</p>' : '') +
         (isExam && sess.kind === 'hm' && sess.sessionId !== 'full' && sess.examId !== 'hm-mix' ? '<p class="small-note mt-8">※ 교시별 응시는 해당 교시 과목 평균으로 판정했습니다. 공식 시험은 3과목 전체 평균 60점 기준입니다.</p>' : '') +
         (isExam && sess.kind === 'cta' && sess.sessionId !== 'full' && sess.examId !== 'cta-mix' ? '<p class="small-note mt-8">※ 교시별 응시는 해당 교시 과목 평균으로 판정했습니다. 공식 시험은 4과목(재정학·세법학개론·회계학개론·선택법) 전체 평균 60점 기준입니다.</p>' : '') +
+        (isExam && sess.kind === 'cpla' && sess.sessionId !== 'full' && sess.examId !== 'cpla-mix' ? '<p class="small-note mt-8">※ 교시별 응시는 해당 교시 과목 평균으로 판정했습니다. 공식 시험은 5과목(노동법(1)·노동법(2)·민법·사회보험법·선택과목) 전체 평균 60점 기준입니다.</p>' : '') +
         '<div class="result-actions">' +
           '<button class="btn primary" data-action="retry-wrong-session">오답 다시 풀기</button>' +
           (resultExamId ? '<button class="btn" data-action="open-exam" data-exam="' + esc(resultExamId) + '">다른 모의고사</button>' : '') +
@@ -1500,8 +1599,8 @@
       return '오답노트 다시 풀기';
     }
     if (EXAMS[sess.examId]) return EXAMS[sess.examId].round;
-    if (/-mix$/.test(sess.examId || '')) return sess.kind === 'sw' ? '2026년 제24회 · 2025년 제23회 · 2024년 제22회 랜덤' : (sess.kind === 'hm' ? '2026년 제29회 · 2025년 제28회 · 2024년 제27회 랜덤' : (sess.kind === 'cta' ? '2026년 제63회 · 2025년 제62회 · 2024년 제61회 랜덤' : '2026년 제37회 · 2025년 제36회 · 2024년 제35회 랜덤'));
-    if (/3y$/.test(sess.examId || '')) return sess.kind === 'sw' ? '제24·23·22회 3개년' : (sess.kind === 'hm' ? '제29·28·27회 3개년' : (sess.kind === 'cta' ? '제63·62·61회 3개년' : '제37·36·35회 3개년'));
+    if (/-mix$/.test(sess.examId || '')) return sess.kind === 'sw' ? '2026년 제24회 · 2025년 제23회 · 2024년 제22회 랜덤' : (sess.kind === 'hm' ? '2026년 제29회 · 2025년 제28회 · 2024년 제27회 랜덤' : (sess.kind === 'cta' ? '2026년 제63회 · 2025년 제62회 · 2024년 제61회 랜덤' : (sess.kind === 'cpla' ? '2026년 제35회 · 2025년 제34회 · 2024년 제33회 랜덤' : '2026년 제37회 · 2025년 제36회 · 2024년 제35회 랜덤')));
+    if (/3y$/.test(sess.examId || '')) return sess.kind === 'sw' ? '제24·23·22회 3개년' : (sess.kind === 'hm' ? '제29·28·27회 3개년' : (sess.kind === 'cta' ? '제63·62·61회 3개년' : (sess.kind === 'cpla' ? '제35·34·33회 3개년' : '제37·36·35회 3개년')));
     return '';
   }
   function reviewListHtml(sess, wrongOnly) {
@@ -1553,7 +1652,7 @@
   /* =========================================================
      WRONG NOTE VIEW
      ========================================================= */
-  var EXAM_GROUP_ORDER = ['realtor37', 'realtor36', 'realtor35', 'realtor2_37', 'realtor2_36', 'realtor2_35', 'appraiser37', 'appraiser36', 'appraiser35', 'sw_24', 'sw_23', 'sw_22', 'hm_29', 'hm_28', 'hm_27', 'cta_63', 'cta_62', 'cta_61'];
+  var EXAM_GROUP_ORDER = ['realtor37', 'realtor36', 'realtor35', 'realtor2_37', 'realtor2_36', 'realtor2_35', 'appraiser37', 'appraiser36', 'appraiser35', 'sw_24', 'sw_23', 'sw_22', 'hm_29', 'hm_28', 'hm_27', 'cta_63', 'cta_62', 'cta_61', 'cpla_35', 'cpla_34', 'cpla_33'];
 
   function wrongHtml() {
     var wrong = getWrong();
@@ -1573,7 +1672,7 @@
       return h;
     }
 
-    if (!(LOADED[36] && LOADED[35] && LOADED_R2[37] && LOADED_R2[36] && LOADED_R2[35] && LOADED[24] && LOADED[23] && LOADED[22] && LOADED[29] && LOADED[28] && LOADED[27] && LOADED[63] && LOADED[62] && LOADED[61])) {
+    if (!(isLoaded('realtor', 36) && isLoaded('realtor', 35) && LOADED_R2[37] && LOADED_R2[36] && LOADED_R2[35] && isLoaded('sw', 24) && isLoaded('sw', 23) && isLoaded('sw', 22) && isLoaded('hm', 29) && isLoaded('hm', 28) && isLoaded('hm', 27) && isLoaded('cta', 63) && isLoaded('cta', 62) && isLoaded('cta', 61) && isLoaded('cpla', 35) && isLoaded('cpla', 34) && isLoaded('cpla', 33))) {
       h += '<div class="wrong-empty" style="margin-top:16px"><strong>오답노트를 불러오는 중입니다…</strong>3개년 회차 데이터를 준비하고 있습니다.</div>';
       return h;
     }
@@ -1595,6 +1694,7 @@
         if (ex.kind === 'sw') wl = no + '회 ' + q.session + '교시 ' + w.number + '번';
         if (ex.kind === 'hm') wl = no + '회 ' + q.session + '교시 ' + w.number + '번';
         if (ex.kind === 'cta') wl = no + '회 ' + q.session + '교시 ' + w.number + '번';
+        if (ex.kind === 'cpla') wl = no + '회 ' + q.session + '교시 ' + w.number + '번';
         h += '<div class="wrong-item">' +
           '<div class="wi-main"><div class="wi-meta">' + esc(wl) + ' · ' + esc(w.subject) + (q.special ? ' · ' + esc(q.special) : '') + '</div>' +
           '<div class="wi-stem">' + esc((q.stem || q.textStem || '').slice(0, 140)) + '</div>' +
@@ -1607,7 +1707,7 @@
       });
       h += '</section>';
     });
-    h += '<div class="mt-16">' + ctaBox('realtor3y', 'wrongnote', true) + ctaBox('realtor2_3y', 'wrongnote', true) + ctaBox('appraiser3y', 'wrongnote', true) + ctaBox('sw3y', 'wrongnote', true) + ctaBox('hm3y', 'wrongnote', true) + ctaBox('cta3y', 'wrongnote', true) + '</div>';
+    h += '<div class="mt-16">' + ctaBox('realtor3y', 'wrongnote', true) + ctaBox('realtor2_3y', 'wrongnote', true) + ctaBox('appraiser3y', 'wrongnote', true) + ctaBox('sw3y', 'wrongnote', true) + ctaBox('hm3y', 'wrongnote', true) + ctaBox('cta3y', 'wrongnote', true) + ctaBox('cpla3y', 'wrongnote', true) + '</div>';
     return h;
   }
 
@@ -1626,6 +1726,9 @@
     } else if (action === 'set-cta-elective') {
       var elv = el.getAttribute('data-elective');
       if (elv && KINDS.cta.electives.indexOf(elv) !== -1) { S.ctaElective = elv; var pe = getPref(); pe.ctaElective = elv; savePref(pe); render(true); }
+    } else if (action === 'set-cpla-elective') {
+      var elvc = el.getAttribute('data-elective');
+      if (elvc && KINDS.cpla.electives.indexOf(elvc) !== -1) { S.cplaElective = elvc; var pc = getPref(); pc.cplaElective = elvc; savePref(pc); render(true); }
     } else if (action === 'open-exam') {
       S.chooserExam = el.getAttribute('data-exam');
       S.view = 'chooser';
