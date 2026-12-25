@@ -2650,21 +2650,96 @@
     if (t && t.classList && t.classList.contains('review-card') && t.open) fillReviewBody(t);
   }, true);
 
-  // hash routing (#/wrong) + home
-  function handleHash() {
-    var h = location.hash || '#/';
+  /* =========================================================
+     DEEP LINK (?exam=<시험 키 | 회차 examId>) + HASH ROUTING (#/wrong)
+     · ?exam=sw        → 해당 시험의 최신 회차 선택 화면
+     · ?exam=sw_24     → 지정 회차 선택 화면 (?exam=sw24 도 동일)
+     · 없음/잘못된 값 → 오류 없이 홈
+     · utm_* 등 다른 쿼리 파라미터는 건드리지 않는다(mn-tracker.js 가 초기 로드 시 수집).
+     ========================================================= */
+  function latestExamIdOfKind(kind) {
+    if (!Object.prototype.hasOwnProperty.call(KINDS, kind)) return null;
+    var rounds = roundsForKind(kind);
+    if (!rounds || !rounds.length) return null;
+    return examIdOf(kind, rounds[0].no);
+  }
+  function resolveExamParam(raw) {
+    if (raw == null) return null;
+    var v = String(raw).replace(/^\s+|\s+$/g, '');
+    if (!v) return null;
+    if (Object.prototype.hasOwnProperty.call(KINDS, v)) return latestExamIdOfKind(v);
+    var p = parseExamId(v);
+    return p ? examIdOf(p.kind, p.no) : null;
+  }
+  function examParamValue() {
+    try { return new URLSearchParams(location.search).get('exam'); } catch (e) { return null; }
+  }
+  function applyExamDeepLink() {
+    S.session = null;
+    var examId = resolveExamParam(examParamValue());
+    if (!examId) return false;
+    S.chooserExam = examId;
+    S.view = 'chooser';
+    render();
+    return true;
+  }
+  // 홈으로 돌아올 때 exam 파라미터만 떼어낸다. utm_* 등 나머지 쿼리는 그대로 보존한다.
+  function dropExamParam() {
+    try {
+      if (!/[?&]exam=/.test(location.search)) return;
+      var sp = new URLSearchParams(location.search);
+      sp.delete('exam');
+      var qs = sp.toString();
+      history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + (location.hash || ''));
+    } catch (e) {}
+  }
+  function handleHash(isInitial) {
+    var h = location.hash || '';
     if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
     if (h === '#/wrong') {
       S.view = 'wrong'; S.session = null; render();
       ensureAll().then(function () { if (S.view === 'wrong') render(true); }).catch(ensureFail);
+    } else if (h === '' || h === '#' || h === '#/') {
+      if (!isInitial && h === '#/') {
+        // 홈 링크로 명시적으로 돌아온 경우 → 홈으로 가며 exam 파라미터만 정리
+        S.view = 'home'; S.session = null; dropExamParam(); render();
+      } else if (!applyExamDeepLink()) {
+        // 초기 로드(해시 없음/#/) 또는 뒤로가기로 돌아온 딥링크 항목 — 딥링크가 없으면 홈
+        S.view = 'home'; S.session = null; render();
+      }
     } else {
       S.view = 'home'; S.session = null; render();
     }
   }
-  window.addEventListener('hashchange', handleHash);
+  // hashchange 와 popstate 를 모두 받는다. (exam 파라미터가 떨어진 딥링크 항목으로
+  // 뒤로가기하면 쿼리도 달라 hashchange 없이 popstate 만 오는 경우가 있다.)
+  var _routedHref = null;
+  function routeLocation(isInitial) {
+    var href = location.href;
+    if (!isInitial && href === _routedHref) return;
+    handleHash(isInitial);
+    _routedHref = location.href;
+  }
+  window.addEventListener('hashchange', function () { routeLocation(false); });
+  window.addEventListener('popstate', function () { routeLocation(false); });
+
+  // 이미 '#/' 상태에서 홈 링크를 누르면 hashchange 가 발생하지 않으므로 직접 홈으로 보낸다.
+  document.addEventListener('click', function (ev) {
+    var a = ev.target && ev.target.closest ? ev.target.closest('a[href="#/"]') : null;
+    if (!a) return;
+    var cur = location.hash || '';
+    if (cur !== '#/' && cur !== '#') return;
+    if (S.view === 'home') return;
+    ev.preventDefault();
+    if (timerInterval) { clearInterval(timerInterval); timerInterval = null; }
+    S.view = 'home'; S.session = null;
+    dropExamParam();
+    render();
+    _routedHref = location.href;
+  });
 
   // init
-  handleHash();
+  routeLocation(true);
   window.addEventListener('beforeunload', function () {
     if (S.session && S.session.mode === 'exam' && !S.session.submitted) {
       // no-op; browser may show its own prompt only with returnValue
