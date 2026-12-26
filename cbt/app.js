@@ -2674,12 +2674,65 @@
   function examParamValue() {
     try { return new URLSearchParams(location.search).get('exam'); } catch (e) { return null; }
   }
+  // ── ?exam= 딥링크 메타: 시험별 제목·설명·canonical·og 를 갱신한다(검색 크롤러·공유 미리보기용).
+  var BASE_META = null;
+  function metaContent(sel) { var el = document.querySelector(sel); return el ? (el.getAttribute('content') || '') : ''; }
+  function setMetaContent(sel, value) { var el = document.querySelector(sel); if (el && value != null) el.setAttribute('content', value); }
+  function snapshotBaseMeta() {
+    BASE_META = {
+      title: document.title,
+      desc: metaContent('meta[name="description"]'),
+      keywords: metaContent('meta[name="keywords"]'),
+      ogTitle: metaContent('meta[property="og:title"]'),
+      ogDesc: metaContent('meta[property="og:description"]'),
+      ogUrl: metaContent('meta[property="og:url"]'),
+      twTitle: metaContent('meta[name="twitter:title"]'),
+      twDesc: metaContent('meta[name="twitter:description"]'),
+      canonical: 'https://moneynote-lab.github.io/cbt/'
+    };
+  }
+  function updateDeepLinkMeta(examId, param) {
+    if (!BASE_META) snapshotBaseMeta();
+    if (!examId) {
+      document.title = BASE_META.title;
+      setMetaContent('meta[name="description"]', BASE_META.desc);
+      setMetaContent('meta[name="keywords"]', BASE_META.keywords);
+      setMetaContent('meta[property="og:title"]', BASE_META.ogTitle);
+      setMetaContent('meta[property="og:description"]', BASE_META.ogDesc);
+      setMetaContent('meta[property="og:url"]', BASE_META.ogUrl);
+      setMetaContent('meta[name="twitter:title"]', BASE_META.twTitle);
+      setMetaContent('meta[name="twitter:description"]', BASE_META.twDesc);
+      var can = document.querySelector('link[rel="canonical"]'); if (can) can.setAttribute('href', BASE_META.canonical);
+      return;
+    }
+    var m = examMeta(examId); if (!m) return;
+    var rounds = roundsForKind(m.kind) || [];
+    var roundShort = rounds.map(function (r) { return '제' + r.no + '회'; }).join('·');
+    var roundLabel = rounds.map(function (r) { return r.label; }).join(' / ');
+    var subs = (m.subjects || []).map(function (s) { return s.name; });
+    var urlParam = (param && Object.prototype.hasOwnProperty.call(KINDS, param)) ? param : examId;
+    var url = 'https://moneynote-lab.github.io/cbt/?exam=' + encodeURIComponent(urlParam);
+    var title = m.name + ' 기출문제·정답 3개년(' + roundShort + ') 무료 CBT | 머니노트 랩';
+    var desc = m.name + ' ' + roundLabel + ' Q-Net 공개 기출문제를 그대로 수록한 무료 CBT. 과목: ' + subs.join('·') + '. 회차별 실전 모의고사·과목별 연습·오답노트, 회원가입·설치 없이.';
+    var kw = m.name + ' 기출문제, ' + m.name + ' 기출, ' + m.name + ' ' + roundShort.replace(/·/g, ', ' + m.name + ' ') + ', ' + subs.join(', ') + ', 무료 CBT, 모의고사';
+    document.title = title;
+    setMetaContent('meta[name="description"]', desc);
+    setMetaContent('meta[name="keywords"]', kw);
+    setMetaContent('meta[property="og:title"]', title);
+    setMetaContent('meta[property="og:description"]', desc);
+    setMetaContent('meta[property="og:url"]', url);
+    setMetaContent('meta[name="twitter:title"]', title);
+    setMetaContent('meta[name="twitter:description"]', desc);
+    var link = document.querySelector('link[rel="canonical"]'); if (link) link.setAttribute('href', url);
+  }
   function applyExamDeepLink() {
     S.session = null;
-    var examId = resolveExamParam(examParamValue());
+    var raw = examParamValue();
+    var examId = resolveExamParam(raw);
     if (!examId) return false;
     S.chooserExam = examId;
     S.view = 'chooser';
+    updateDeepLinkMeta(examId, raw && raw.replace(/^\s+|\s+$/g, ''));
     render();
     return true;
   }
@@ -2692,6 +2745,7 @@
       var qs = sp.toString();
       history.replaceState(history.state, '', location.pathname + (qs ? '?' + qs : '') + (location.hash || ''));
     } catch (e) {}
+    updateDeepLinkMeta(null);
   }
   function handleHash(isInitial) {
     var h = location.hash || '';
@@ -2705,7 +2759,7 @@
         S.view = 'home'; S.session = null; dropExamParam(); render();
       } else if (!applyExamDeepLink()) {
         // 초기 로드(해시 없음/#/) 또는 뒤로가기로 돌아온 딥링크 항목 — 딥링크가 없으면 홈
-        S.view = 'home'; S.session = null; render();
+        S.view = 'home'; S.session = null; updateDeepLinkMeta(null); render();
       }
     } else {
       S.view = 'home'; S.session = null; render();
